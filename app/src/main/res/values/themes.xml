@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Base theme: platform Material light, no action bar, page-colored system bars with dark icons. -->
+    <style name="Theme.BlackTeaRecipes.Base" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/page_bg</item>
+        <item name="android:statusBarColor">@color/page_bg</item>
+        <item name="android:navigationBarColor">@color/page_bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:colorAccent">@color/tea_teal</item>
+    </style>
+
+    <style name="Theme.BlackTeaRecipes" parent="Theme.BlackTeaRecipes.Base" />
+</resources>

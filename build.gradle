@@ -1,0 +1,5 @@
+// Top-level build file. The app module lives in :app.
+// AGP 8.5.2 pairs with Gradle 8.7+ and JDK 17 (see .github/workflows/build-apk.yml).
+plugins {
+    id 'com.android.application' version '8.5.2' apply false
+}

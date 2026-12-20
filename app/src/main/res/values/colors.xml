@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Page palette (mirrors the background and accent colors in assets/index.html) -->
+    <color name="page_bg">#FFFFFF</color>
+    <color name="page_bg_dark">#12151A</color>
+    <color name="tea_teal">#0D9488</color>
+
+    <!-- App icon palette -->
+    <color name="tea_cream">#FAF7F2</color>
+    <color name="tea_brown">#8B4513</color>
+    <color name="ic_launcher_background">#FAF7F2</color>
+</resources>

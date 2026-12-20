@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- API 27+ supports dark navigation bar icons on a light background. -->
+    <style name="Theme.BlackTeaRecipes" parent="Theme.BlackTeaRecipes.Base">
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>

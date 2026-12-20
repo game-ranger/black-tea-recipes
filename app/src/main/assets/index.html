@@ -1,0 +1,5701 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="갖고 있는 베이스 홍차와 재료를 골라 파생 레시피를 찾고, 원하는 느낌과 용량에 맞춰 계량하는 나만의 홍차 레시피 수첩">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0D9488" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12151A" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="홍차 레시피 수첩">
+<meta name="application-name" content="홍차 레시피 수첩">
+<title>홍차 레시피 수첩</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%98%95%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #FFFFFF;
+    --surface: #FFFFFF;
+    --surface-2: #F4F6F8;
+    --border: #E2E8F0;
+    --text: #1E293B;
+    --text-sub: #475569;
+    --text-muted: #7B8794;
+    --accent: #0D9488;
+    --accent-soft: #E6F7F5;
+    --gold: #D97706;
+    --gold-soft: #FEF3C7;
+    --green: #059669;
+    --green-soft: #D1FAE5;
+    --shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151A;
+      --surface: #1B1F27;
+      --surface-2: #242934;
+      --border: #323947;
+      --text: #F1F5F9;
+      --text-sub: #B8C2D0;
+      --text-muted: #828E9E;
+      --accent: #2DD4BF;
+      --accent-soft: rgba(45, 212, 191, 0.16);
+      --gold: #FBBF24;
+      --gold-soft: rgba(251, 191, 36, 0.16);
+      --green: #34D399;
+      --green-soft: rgba(52, 211, 153, 0.16);
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    line-height: 1.5;
+    overflow-x: hidden;
+    overflow-x: clip;
+  }
+  .wrap {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 18px 16px calc(32px + env(safe-area-inset-bottom));
+  }
+  /* Sticky top area: header + filters + summary. Opaque background only — no border/line.
+     Bottom padding is part of the opaque cover, so scrolling cards vanish below the meta bar
+     before they show. */
+  .top-sticky {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: var(--bg);
+    margin: -18px -16px 0;
+    padding: 18px 16px 14px;
+  }
+  .top-sticky .header { margin-bottom: 10px; }
+  .top-sticky .selector-card { margin-bottom: 10px; }
+  .top-sticky .tabs { margin-bottom: 8px; }
+  .top-sticky .meta-bar { margin-bottom: 0; }
+  .top-sticky .filter-body {
+    max-height: calc(100vh - 230px);
+    max-height: calc(100dvh - 230px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin: -6px -6px 0;
+    padding: 6px 6px 4px;
+  }
+  .top-sticky .filter-body[hidden] { display: none; }
+  .header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .brand { min-width: 0; flex: 1 1 auto; }
+  .brand-eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+  h1 {
+    font-family: Hahmlet, Pretendard, serif;
+    font-size: 24px;
+    font-weight: 700;
+    margin: 0;
+    letter-spacing: -0.02em;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--text-sub);
+    margin: 4px 0 0;
+  }
+  .subtitle-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 4px;
+    padding-right: 2px;
+  }
+  .subtitle-row .subtitle {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+  }
+  .subtitle-row .filter-toggle { margin-top: -4px; }
+
+  /* Selector Card */
+  .selector-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 16px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+  /* 선택 카드 헤더: 제목(왼쪽) + 자물쇠·선택 초기화 버튼(오른쪽) 단일 1줄 */
+  .selector-head {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .selector-title {
+    flex: 1 1 auto;
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* 오른쪽: 자물쇠 + 선택 초기화 버튼을 한 줄로 나란히 */
+  .selector-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .reset-btn {
+    background: var(--surface-2);
+    color: var(--text-sub);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  /* 제목보다 작고 단정한 헤더 버튼(자물쇠 · 선택 초기화) */
+  .selector-actions .reset-btn {
+    padding: 4px 8px;
+    font-size: 11.5px;
+    letter-spacing: -0.02em;
+  }
+  .ing-groups {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-top: 0;
+  }
+  @media (min-width: 640px) {
+    .ing-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .ing-group-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+  }
+  .group-label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin: 0 0 7px;
+    letter-spacing: 0.02em;
+  }
+  .chip-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chip {
+    background: var(--surface);
+    color: var(--text-sub);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    user-select: none;
+  }
+  .chip.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+  .chip.excluded {
+    background: var(--surface-2);
+    color: var(--text-muted);
+    border-color: var(--border);
+    opacity: 0.55;
+    text-decoration: line-through;
+  }
+  @media (prefers-color-scheme: dark) {
+    .chip.excluded {
+      background: var(--surface-2);
+      color: var(--text-muted);
+      border-color: var(--border);
+      opacity: 0.45;
+    }
+  }
+  .chip.base.active {
+    background: var(--text);
+    color: var(--bg);
+    border-color: var(--text);
+  }
+
+  /* Filter Tabs */
+  .tabs {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    margin-bottom: 12px;
+    scrollbar-width: none;
+    min-width: 0;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    flex-shrink: 0;
+    background: var(--surface);
+    color: var(--text-sub);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tab.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .meta-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+    padding: 0 2px;
+  }
+  .meta-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 8px;
+    row-gap: 1px;
+  }
+  #resultCount {
+    font-weight: 600;
+    color: var(--text-sub);
+    white-space: nowrap;
+  }
+  .filter-toggle {
+    position: relative;
+    flex-shrink: 0;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-sub);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 1.4;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform 0.1s ease;
+  }
+  .filter-toggle::after { content: ""; position: absolute; inset: -8px -4px; }
+  .filter-toggle:active { transform: scale(0.97); }
+  @media (max-width: 639px) {
+    .top-sticky { margin: -10px -16px 0; padding: 10px 16px 12px; }
+    .top-sticky .header { margin-bottom: 8px; }
+    .top-sticky h1 { font-size: 20px; }
+    .top-sticky .subtitle { font-size: 11.5px; }
+    .top-sticky .subtitle-row { gap: 6px; margin-top: 2px; }
+    .top-sticky .selector-card { padding: 12px; margin-bottom: 8px; border-radius: 14px; }
+    .top-sticky .selector-head { margin-bottom: 8px; }
+    .top-sticky .selector-title { font-size: 16.5px; letter-spacing: -0.02em; }
+    .top-sticky .selector-actions { gap: 5px; }
+    .top-sticky .selector-actions .reset-btn { padding: 4px 7px; font-size: 11.5px; letter-spacing: -0.02em; }
+    .top-sticky .ing-groups { gap: 8px; margin-top: 0; }
+    .top-sticky .ing-group-box { padding: 8px 10px; }
+    .top-sticky .group-label { margin-bottom: 5px; }
+    .top-sticky .tabs { margin-bottom: 6px; padding-bottom: 4px; }
+    .top-sticky .meta-bar { margin-bottom: 0; }
+    .top-sticky .filter-body {
+      max-height: calc(100vh - 210px);
+      max-height: calc(100dvh - 210px);
+    }
+  }
+  /* 320px대(≤359px) 좁은 화면: 1줄 유지한 채 제목·버튼만 한 단계 축소 */
+  @media (max-width: 359px) {
+    .top-sticky .selector-title { font-size: 15px; letter-spacing: -0.03em; }
+    .top-sticky .selector-actions { gap: 4px; }
+    .top-sticky .selector-actions .reset-btn { padding: 4px 6px; font-size: 10.5px; letter-spacing: -0.04em; }
+  }
+
+  /* Recipe Grid — stays beneath the sticky top area (z-index 30). */
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    position: relative;
+    z-index: 1;
+  }
+  @media (min-width: 640px) {
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 15px;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    transition: transform 0.12s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+  .card:active { transform: scale(0.99); }
+  /* 목록 맨 뒤 '새 레시피 추가' 카드 */
+  .add-card {
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 180px;
+    padding: 20px 15px;
+    text-align: center;
+    font-family: inherit;
+    color: var(--text-sub);
+    background: var(--surface);
+    border: 1.5px dashed var(--border);
+    box-shadow: none;
+  }
+  .add-card .add-card-plus {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 24px;
+    font-weight: 500;
+    line-height: 1;
+  }
+  .add-card .add-card-title {
+    font-family: Hahmlet, Pretendard, serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .add-card .add-card-desc {
+    font-size: 12.5px;
+    color: var(--text-sub);
+    line-height: 1.4;
+  }
+  .add-card:active {
+    transform: scale(0.99);
+    background: var(--accent-soft);
+    border-color: var(--accent);
+  }
+  .card.tone-peach { background: #FFEFE5; border-color: #FDBA74; }
+  .card.tone-peach .badge.derived { background: #EA580C; color: #FFFFFF; }
+  .card.tone-peach .badge.mood { background: #FFFFFF; color: #C2410C; }
+  .card.tone-lavender { background: #EFEAFF; border-color: #C4B5FD; }
+  .card.tone-lavender .badge.derived { background: #7C3AED; color: #FFFFFF; }
+  .card.tone-lavender .badge.mood { background: #FFFFFF; color: #6D28D9; }
+  .card.tone-lemon { background: #FEF7DC; border-color: #FCD34D; }
+  .card.tone-lemon .badge.derived { background: #B45309; color: #FFFFFF; }
+  .card.tone-lemon .badge.mood { background: #FFFFFF; color: #B45309; }
+  .card.tone-rose { background: #FCEBF2; border-color: #F9A8D4; }
+  .card.tone-rose .badge.derived { background: #BE185D; color: #FFFFFF; }
+  .card.tone-rose .badge.mood { background: #FFFFFF; color: #BE185D; }
+  .card.tone-sky { background: #E6F8F5; border-color: #5EEAD4; }
+  .card.tone-sky .badge.derived { background: #0F766E; color: #FFFFFF; }
+  .card.tone-sky .badge.mood { background: #FFFFFF; color: #0F766E; }
+  .card.tone-mint { background: #E8F8EE; border-color: #86EFAC; }
+  .card.tone-mint .badge.derived { background: #15803D; color: #FFFFFF; }
+  .card.tone-mint .badge.mood { background: #FFFFFF; color: #15803D; }
+  @media (prefers-color-scheme: dark) {
+    .card.tone-peach { background: rgba(234, 88, 12, 0.16); border-color: rgba(251, 146, 60, 0.38); }
+    .card.tone-peach .badge.derived { background: #EA580C; color: #FFFFFF; }
+    .card.tone-peach .badge.mood { background: rgba(251, 146, 60, 0.25); color: #FDBA74; }
+    .card.tone-lavender { background: rgba(124, 58, 237, 0.16); border-color: rgba(167, 139, 250, 0.38); }
+    .card.tone-lavender .badge.derived { background: #7C3AED; color: #FFFFFF; }
+    .card.tone-lavender .badge.mood { background: rgba(167, 139, 250, 0.25); color: #DDD6FE; }
+    .card.tone-lemon { background: rgba(217, 119, 6, 0.16); border-color: rgba(251, 191, 36, 0.38); }
+    .card.tone-lemon .badge.derived { background: #D97706; color: #FFFFFF; }
+    .card.tone-lemon .badge.mood { background: rgba(251, 191, 36, 0.25); color: #FDE68A; }
+    .card.tone-rose { background: rgba(219, 39, 119, 0.16); border-color: rgba(244, 114, 182, 0.38); }
+    .card.tone-rose .badge.derived { background: #DB2777; color: #FFFFFF; }
+    .card.tone-rose .badge.mood { background: rgba(244, 114, 182, 0.25); color: #FBCFE8; }
+    .card.tone-sky { background: rgba(13, 148, 136, 0.16); border-color: rgba(45, 212, 191, 0.38); }
+    .card.tone-sky .badge.derived { background: #0D9488; color: #FFFFFF; }
+    .card.tone-sky .badge.mood { background: rgba(45, 212, 191, 0.25); color: #99F6E4; }
+    .card.tone-mint { background: rgba(22, 163, 74, 0.16); border-color: rgba(74, 222, 128, 0.38); }
+    .card.tone-mint .badge.derived { background: #16A34A; color: #FFFFFF; }
+    .card.tone-mint .badge.mood { background: rgba(74, 222, 128, 0.25); color: #BBF7D0; }
+  }
+  .card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    color: var(--text-sub);
+  }
+  .badge.match-full { background: var(--green-soft); color: var(--green); }
+  .badge.match-near { background: var(--gold-soft); color: var(--gold); }
+  .badge.derived { background: var(--accent-soft); color: var(--accent); }
+  .badge.mood { background: var(--gold-soft); color: var(--gold); }
+  .fav-icon {
+    font-size: 18px;
+    line-height: 1;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 2px;
+    color: var(--text-muted);
+  }
+  .fav-icon.on { color: #E25555; }
+  .card-title {
+    font-family: Hahmlet, Pretendard, serif;
+    font-size: 17px;
+    font-weight: 700;
+    margin: 0;
+  }
+  .card-desc {
+    font-size: 13px;
+    color: var(--text-sub);
+    margin: 0;
+  }
+  .specs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: "JetBrains Mono", Pretendard, monospace;
+    padding-top: 6px;
+    border-top: 1px dashed var(--border);
+  }
+  .ing-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .ing-pill {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--text-sub);
+  }
+  .ing-pill.have {
+    background: var(--green-soft);
+    color: var(--green);
+    font-weight: 600;
+  }
+  .ing-pill.miss {
+    border: 1px dashed var(--border);
+    color: var(--text-muted);
+  }
+
+  .empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 40px 16px;
+    background: var(--surface);
+    border: 1px dashed var(--border);
+    border-radius: 16px;
+    color: var(--text-sub);
+    font-size: 14px;
+  }
+
+  /* Modal / Sheet */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 10, 8, 0.58);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 100;
+    padding: 0;
+  }
+  .overlay.show { display: flex; }
+  @media (min-width: 640px) {
+    .overlay { align-items: center; padding: 20px; }
+  }
+  .sheet {
+    background: var(--surface);
+    color: var(--text);
+    width: 100%;
+    max-width: 560px;
+    max-height: 90vh;
+    overflow-y: auto;
+    border-radius: 22px 22px 0 0;
+    padding: 20px 18px calc(24px + env(safe-area-inset-bottom));
+    box-shadow: 0 -4px 28px rgba(0, 0, 0, 0.25);
+  }
+  @media (min-width: 640px) {
+    .sheet { border-radius: 22px; padding: 24px; }
+  }
+  .sheet-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .close-btn {
+    background: var(--surface-2);
+    color: var(--text-sub);
+    border: none;
+    border-radius: 50%;
+    width: 32px;
+    height: 32px;
+    font-size: 18px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  /* Mood & Volume Controls */
+  .control-box {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+  }
+  .control-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .control-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .mood-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .mood-btn {
+    background: var(--surface);
+    color: var(--text-sub);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s ease;
+  }
+  .mood-btn.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .mood-sub {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 400;
+    opacity: 0.85;
+    margin-top: 2px;
+  }
+
+  .scaler-box {
+    background: var(--accent-soft);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+  }
+  .scaler-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .vol-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .vol-input {
+    width: 78px !important;
+    margin-top: 0 !important;
+    padding: 5px 8px !important;
+    text-align: right;
+    font-family: "JetBrains Mono", Pretendard, monospace;
+    font-weight: 700;
+    font-size: 14px !important;
+    background: var(--surface) !important;
+  }
+  .vol-unit {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-sub);
+  }
+  .vol-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .vol-chip {
+    background: var(--surface);
+    color: var(--text-sub);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .vol-chip.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  /* Scaled Amounts Grouped */
+  .amount-card {
+    background: var(--surface-2);
+    border-radius: 14px;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+  }
+  .amount-cat {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+    margin: 8px 0 3px;
+    letter-spacing: 0.02em;
+  }
+  .amount-cat:first-child { margin-top: 0; }
+  .amount-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 0;
+    font-size: 13.5px;
+    border-bottom: 1px dashed var(--border);
+  }
+  .amount-row:last-child { border-bottom: none; }
+  .amount-name { color: var(--text-sub); font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
+  .amount-val {
+    font-family: "JetBrains Mono", Pretendard, monospace;
+    font-weight: 700;
+    color: var(--text);
+    flex-shrink: 0;
+  }
+
+  .stat-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .stat-box {
+    background: var(--surface-2);
+    border-radius: 12px;
+    padding: 9px 6px;
+    text-align: center;
+  }
+  .stat-k { font-size: 11px; color: var(--text-muted); }
+  .stat-v {
+    font-family: "JetBrains Mono", Pretendard, monospace;
+    font-size: 13px;
+    font-weight: 700;
+    margin-top: 2px;
+  }
+
+  /* Timer */
+  .timer-box {
+    background: var(--gold-soft);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .timer-time {
+    font-family: "JetBrains Mono", Pretendard, monospace;
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .timer-label { font-size: 11px; color: var(--text-sub); }
+  .timer-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+  .t-btn {
+    border: none;
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .t-btn.start { background: var(--accent); color: #fff; }
+  .t-btn.sub { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+
+  .sec-title {
+    font-size: 13px;
+    font-weight: 700;
+    margin: 14px 0 8px;
+    color: var(--text);
+  }
+  .step-list {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 14px;
+    color: var(--text-sub);
+  }
+  .step-list li { margin-bottom: 6px; }
+  .tip-box {
+    background: var(--surface-2);
+    border-left: 3px solid var(--accent);
+    padding: 10px 12px;
+    border-radius: 0 10px 10px 0;
+    font-size: 13px;
+    color: var(--text-sub);
+    margin-top: 12px;
+  }
+  textarea, input[type="text"], input[type="number"], select {
+    width: 100%;
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 14px;
+    font-family: inherit;
+    margin-top: 4px;
+  }
+  .form-row { margin-bottom: 12px; }
+  .form-label { font-size: 12px; font-weight: 600; color: var(--text-sub); }
+  .save-btn {
+    width: 100%;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 8px;
+  }
+  .del-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: #E25555;
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 12px;
+  }
+  .custom-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .custom-actions .del-btn, .custom-actions .edit-btn { margin-top: 0; flex: 1 1 auto; }
+  .edit-btn {
+    background: var(--accent-soft);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top-sticky" id="topSticky">
+    <div class="header">
+      <div class="brand">
+        <div class="brand-eyebrow">BLACK TEA ATELIER</div>
+        <h1>☕ 홍차 레시피 수첩</h1>
+        <div class="subtitle-row">
+          <p class="subtitle">재료별로 골라 파생 레시피를 찾고, 원하는 잔 느낌과 용량에 맞춰 계량하세요</p>
+          <button type="button" class="filter-toggle" id="filterToggle" aria-expanded="true" aria-controls="filterBody" onclick="toggleFilterCollapse()">필터 접기 ▴</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="filter-body" id="filterBody">
+      <div class="selector-card">
+        <div class="selector-head">
+          <div class="selector-title">🌿 재료 &amp; 베이스 선택</div>
+          <div class="selector-actions">
+            <button class="reset-btn" id="lockModeBtn" onclick="toggleExcludeLock()" title="🔒 선택 · 취소 모드 (자물쇠 풀면 제외 가능)" aria-label="🔒 선택 · 취소 모드 (자물쇠 풀면 제외 가능)">🔒 잠김</button>
+            <button class="reset-btn" id="resetSelectionBtn" onclick="resetSelection()">선택 초기화</button>
+          </div>
+        </div>
+        <div class="group-label">베이스 홍차</div>
+        <div class="chip-grid" id="baseChips"></div>
+        <div class="group-label" style="margin-top:12px;">조리 방법</div>
+        <div class="chip-grid" id="methodChips"></div>
+        <div class="group-label" style="margin-top:12px;">재료</div>
+        <div class="ing-groups" id="ingGroups"></div>
+      </div>
+
+      <div class="tabs" id="catTabs"></div>
+    </div>
+
+    <div class="meta-bar">
+      <div class="meta-text">
+        <span id="resultCount">0개의 레시피</span>
+        <span id="matchHint">레시피를 열면 느낌과 용량에 맞춰 계량해 드려요</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid" id="recipeGrid"></div>
+</div>
+
+<!-- 타이머 완료 음성 안내: 외부 파일 없이 단독 동작하도록 내장 (원본 tea-ready.mp3) -->
+<audio id="teaReadyAudio" src="data:audio/mpeg;base64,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" preload="auto"></audio>
+
+<!-- Detail Modal -->
+<div class="overlay" id="detailOverlay" onclick="if(event.target===this) closeDetail()">
+  <div class="sheet" id="detailSheet"></div>
+</div>
+
+<!-- Add Custom Recipe Modal -->
+<div class="overlay" id="addOverlay" onclick="if(event.target===this) closeAddModal()">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 id="addModalTitle" style="margin:0; font-family:Hahmlet,serif; font-size:19px;">✍️ 나만의 파생 레시피 추가</h2>
+      <button class="close-btn" onclick="closeAddModal()">×</button>
+    </div>
+    <div class="form-row">
+      <div class="form-label">레시피 이름</div>
+      <input type="text" id="cTitle" placeholder="예: 내 방식 얼그레이 꿀 밀크티">
+    </div>
+    <div class="form-row">
+      <div class="form-label">베이스 홍차</div>
+      <select id="cBase">
+        <option value="얼그레이">얼그레이</option>
+        <option value="아쌈">아쌈</option>
+        <option value="퓨어 다즐링">퓨어 다즐링</option>
+        <option value="파인 다즐링">파인 다즐링</option>
+        <option value="잉글리시 브렉퍼스트">잉글리시 브렉퍼스트</option>
+        <option value="실론">실론</option>
+        <option value="실론 우바">실론 우바</option>
+        <option value="기문">기문</option>
+        <option value="애플티">애플티</option>
+        <option value="레이디 그레이">레이디 그레이</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <div class="form-label">조리 방법</div>
+      <select id="cMethod">
+        <option value="hot">🔥 뜨거운 물</option>
+        <option value="coldbrew">❄️ 냉침</option>
+        <option value="iced">🧊 급랭 아이스</option>
+        <option value="milkbrew">🥛 데운 우유</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <div class="form-label">추가 재료 (쉼표로 구분)</div>
+      <input type="text" id="cIngs" placeholder="예: 우유, 설탕/꿀, 바닐라 시럽">
+    </div>
+    <div class="form-row" style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px;">
+      <div>
+        <div class="form-label">기준 찻잎 (g)</div>
+        <input type="number" id="cLeaf" value="4" step="0.5">
+      </div>
+      <div>
+        <div class="form-label">기준 최종 용량 (ml)</div>
+        <input type="number" id="cLiquid" value="250" step="10">
+      </div>
+      <div>
+        <div class="form-label">시간 (초)</div>
+        <input type="number" id="cSec" value="210">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-label">한 줄 설명</div>
+      <input type="text" id="cDesc" placeholder="향과 마실 때의 느낌을 간단히 적어주세요">
+    </div>
+    <div class="form-row">
+      <div class="form-label">만드는 순서 (줄바꿈으로 구분)</div>
+      <textarea id="cSteps" rows="3" placeholder="1. 뜨거운 물에 찻잎을 우린다&#10;2. 데운 우유와 꿀을 섞는다"></textarea>
+    </div>
+    <button class="save-btn" id="saveCustomBtn" onclick="saveCustomRecipe()">수첩에 저장하기</button>
+  </div>
+</div>
+
+<script>
+/* ── 저장소 (독립 실행용 폴백) ──────────────────────────────
+   일반 브라우저(file:// 포함)에서는 localStorage를 그대로 쓰고,
+   localStorage가 막힌 환경(사설 모드·샌드박스·용량 초과 등)에서는
+   오류 없이 메모리 저장소로 자동 대체합니다. */
+const storage = (function () {
+  const mem = new Map();
+  let ls = null;
+  try {
+    const probe = "__tea_storage_probe__";
+    window.localStorage.setItem(probe, "1");
+    window.localStorage.removeItem(probe);
+    ls = window.localStorage;
+  } catch (e) { ls = null; }
+  return {
+    get length() {
+      if (ls) { try { return ls.length; } catch (e) {} }
+      return mem.size;
+    },
+    key(i) {
+      if (ls) { try { return ls.key(i); } catch (e) {} }
+      return (i >= 0 && i < mem.size) ? Array.from(mem.keys())[i] : null;
+    },
+    getItem(k) {
+      k = String(k);
+      if (ls) { try { const v = ls.getItem(k); if (v !== null) return v; } catch (e) {} }
+      return mem.has(k) ? mem.get(k) : null;
+    },
+    setItem(k, v) {
+      k = String(k); v = String(v);
+      if (ls) { try { ls.setItem(k, v); return; } catch (e) {} }
+      mem.set(k, v);
+    },
+    removeItem(k) {
+      k = String(k);
+      if (ls) { try { ls.removeItem(k); } catch (e) {} }
+      mem.delete(k);
+    }
+  };
+})();
+
+const BASES = ["얼그레이", "아쌈", "퓨어 다즐링", "파인 다즐링", "잉글리시 브렉퍼스트", "실론", "실론 우바", "기문", "애플티", "레이디 그레이"];
+
+const ING_GROUPS = [
+  { label: "🥛 유제품", items: ["우유", "연유", "두유"] },
+  { label: "🍊 과일", items: ["레몬", "라임", "오렌지", "자몽", "복숭아", "베리", "사과", "청포도", "유자청", "패션후르츠", "무화과", "배"] },
+  { label: "🍯 단맛 · 시럽", items: ["설탕", "각설탕", "꿀", "바닐라 시럽", "잼", "메이플시럽", "아몬드 시럽", "카라멜 시럽"] },
+  { label: "🫚 향신료", items: ["시나몬", "생강", "카다멈"] },
+  { label: "🌿 허브 · 꽃 · 풍미", items: ["라벤더", "로즈페탈", "로즈마리", "민트", "코코아", "말차"] },
+  { label: "🫧 기타", items: ["탄산수", "토닉워터", "히비스커스"] }
+];
+
+const METHODS = [
+  { id: "hot", label: "🔥 뜨거운 물" },
+  { id: "coldbrew", label: "❄️ 냉침" },
+  { id: "iced", label: "🧊 급랭 아이스" },
+  { id: "milkbrew", label: "🥛 데운 우유" }
+];
+const METHOD_IDS = METHODS.map(m => m.id);
+
+const CATEGORIES = [
+  { id: "all", label: "전체" },
+  { id: "ready", label: "지금 만들 수 있어요" },
+  { id: "derived", label: "파생 레시피" },
+  { id: "straight", label: "스트레이트" },
+  { id: "fav", label: "즐겨찾기" }
+];
+
+const MOODS = [
+  { id: "soft", label: "부드럽고 은은하게", sub: "가볍고 편안한 목넘김", leafMul: 0.85, spiceMul: 0.8, sweetMul: 0.85 },
+  { id: "balance", label: "밸런스 기본", sub: "가장 조화로운 표준 비율", leafMul: 1.0, spiceMul: 1.0, sweetMul: 1.0 },
+  { id: "rich", label: "진하고 묵직하게", sub: "깊은 풍미와 여운", leafMul: 1.2, spiceMul: 1.2, sweetMul: 1.15 }
+];
+
+// role: "liquid" | "fruit" | "sweet" | "spice"
+const DEFAULT_RECIPES = [
+  {
+    id: "earl-grey-classic",
+    title: "얼그레이 클래식 스트레이트",
+    base: "얼그레이",
+    derivedFrom: null,
+    category: "straight",
+    method: "hot",
+    moodTag: "산뜻한 베르가못 · 깔끔함",
+    ings: [],
+    leafG: 3,
+    baseTotalMl: 300,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 300, unit: "ml", role: "liquid" }
+    ],
+    temp: "95°C",
+    seconds: 180,
+    desc: "베르가못 시트러스 향이 산뜻하게 퍼지는 가장 기본적인 얼그레이입니다.",
+    steps: [
+      "티포트와 찻잔을 뜨거운 물로 미리 데워 둡니다.",
+      "계량된 물에 찻잎을 넣고 뚜껑을 덮어 3분간 우립니다.",
+      "찻잎을 거른 뒤 베르가못 향을 먼저 느끼며 마십니다."
+    ],
+    tip: "너무 오래 우리면 떫은맛이 강해져 향이 묻히니 3분을 지키는 것이 좋습니다."
+  },
+  {
+    id: "london-fog",
+    title: "런던 포그 (London Fog)",
+    base: "얼그레이",
+    derivedFrom: "얼그레이",
+    category: "derived",
+    method: "hot",
+    moodTag: "크리미한 · 포근한 바닐라",
+    ings: ["우유", "바닐라 시럽"],
+    leafG: 4,
+    baseTotalMl: 300,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 150, unit: "ml", role: "liquid" },
+      { name: "데운 우유 (65°C)", val: 150, unit: "ml", role: "liquid" },
+      { name: "바닐라 시럽", val: 15, unit: "ml", role: "sweet" }
+    ],
+    temp: "95°C",
+    seconds: 240,
+    desc: "얼그레이의 베르가못 향에 부드러운 스팀 밀크와 바닐라가 어우러진 대표적인 파생 밀크티입니다.",
+    steps: [
+      "뜨거운 물에 얼그레이 찻잎을 4분간 진하게 우립니다.",
+      "우유를 65°C 정도로 따뜻하게 데워 거품을 살짝 냅니다.",
+      "진하게 우린 차에 바닐라 시럽을 녹이고 데운 우유를 붓습니다."
+    ],
+    tip: "바닐라 시럽 대신 꿀을 쓰실 경우 시럽과 비슷한 양(약 10~15g)으로 맞추시면 좋습니다."
+  },
+  {
+    id: "grapefruit-earl-fizz",
+    title: "자몽 얼그레이 피즈",
+    base: "얼그레이",
+    derivedFrom: "얼그레이",
+    category: "derived",
+    method: "iced",
+    moodTag: "톡 쏘는 청량감 · 상큼함",
+    ings: ["자몽", "탄산수", "꿀"],
+    leafG: 5,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "우림용 물 (95°C)", val: 100, unit: "ml", role: "liquid" },
+      { name: "차가운 탄산수", val: 150, unit: "ml", role: "liquid" },
+      { name: "자몽 과육/청", val: 35, unit: "g", role: "fruit" },
+      { name: "꿀", val: 12, unit: "g", role: "sweet" }
+    ],
+    temp: "95°C + 냉탄산",
+    seconds: 210,
+    desc: "상큼한 자몽과 탄산수가 얼그레이의 향을 끌어올려 주는 카페 스타일 티 에이드입니다.",
+    steps: [
+      "우림용 물에 얼그레이 찻잎을 3분 30초간 진하게 우려 식힙니다.",
+      "유리잔에 자몽 과육(또는 청)과 꿀을 넣고 얼음을 가득 채웁니다.",
+      "차가운 탄산수를 먼저 붓고, 식힌 홍차 원액을 천천히 부어 층을 만듭니다."
+    ],
+    tip: "오렌지 슬라이스 한 조각을 얹으면 시트러스 향이 배가 됩니다."
+  },
+  {
+    id: "coldbrew-earl-grey",
+    title: "냉침 얼그레이 아이스티",
+    base: "얼그레이",
+    derivedFrom: "얼그레이",
+    category: "derived",
+    method: "coldbrew",
+    moodTag: "잡미 없는 · 맑고 시원함",
+    ings: [],
+    leafG: 6,
+    baseTotalMl: 500,
+    amounts: [
+      { name: "상온 생수", val: 500, unit: "ml", role: "liquid" }
+    ],
+    temp: "냉수",
+    seconds: 180,
+    timeLabel: "냉장 6~8시간",
+    desc: "열을 가하지 않아 떫은맛이 거의 없고 꽃·과일 향만 맑게 우러나는 냉침 레시피입니다.",
+    steps: [
+      "유리병에 상온 생수와 얼그레이 찻잎을 넣습니다.",
+      "냉장고에 넣고 6~8시간(밤새) 천천히 우립니다.",
+      "찻잎을 거른 뒤 얼음 잔에 따라 마십니다."
+    ],
+    tip: "냉침은 오래 우려도 떫어지지 않아 밤에 담가 두고 다음 날 마시기 좋습니다."
+  },
+  {
+    id: "assam-straight",
+    title: "아쌈 몰티 스트레이트",
+    base: "아쌈",
+    derivedFrom: null,
+    category: "straight",
+    method: "hot",
+    moodTag: "구수한 몰트 · 묵직한 바디",
+    ings: [],
+    leafG: 3,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "뜨거운 물 (98°C)", val: 280, unit: "ml", role: "liquid" }
+    ],
+    temp: "98°C",
+    seconds: 180,
+    desc: "맥아(몰트)의 구수하고 진한 바디감이 돋보이는 인도 아쌈 기본 레시피입니다.",
+    steps: [
+      "팔팔 끓인 물(98°C)에 아쌈 찻잎을 넣습니다.",
+      "3분간 우려낸 뒤 진한 적갈색 수색을 즐깁니다."
+    ],
+    tip: "CTC 제법의 동글동글한 아쌈 찻잎은 2분 30초만 우려도 충분히 진합니다."
+  },
+  {
+    id: "assam-royal-milktea",
+    title: "아쌈 로얄 밀크티",
+    base: "아쌈",
+    derivedFrom: "아쌈",
+    category: "derived",
+    method: "milkbrew",
+    moodTag: "진득한 풍미 · 부드러운 여운",
+    ings: ["우유", "설탕"],
+    leafG: 6,
+    baseTotalMl: 320,
+    amounts: [
+      { name: "우림용 물", val: 120, unit: "ml", role: "liquid" },
+      { name: "우유", val: 200, unit: "ml", role: "liquid" },
+      { name: "설탕 (비정제당)", val: 12, unit: "g", role: "sweet" }
+    ],
+    temp: "냄비 끓임",
+    seconds: 180,
+    desc: "냄비에 찻잎과 우유를 함께 끓여 진하고 묵직한 풍미를 내는 정통 밀크티입니다.",
+    steps: [
+      "작은 냄비에 물을 끓인 뒤 아쌈 찻잎을 넣고 약불에서 2분간 우립니다.",
+      "우유를 붓고 가장자리가 보글보글 끓어오르기 직전까지 중약불로 데웁니다(약 3분).",
+      "불을 끄고 뚜껑을 덮어 1분 뜸 들인 뒤, 거름망으로 걸러 설탕을 녹입니다."
+    ],
+    tip: "우유를 팔팔 끓이면 유막이 생기고 비린 맛이 날 수 있으니 85~90°C 선에서 불을 끄세요."
+  },
+  {
+    id: "masala-chai",
+    title: "마살라 차이 (스파이스 밀크티)",
+    base: "아쌈",
+    derivedFrom: "아쌈",
+    category: "derived",
+    method: "milkbrew",
+    moodTag: "알싸하고 따뜻한 · 이국적",
+    ings: ["우유", "시나몬", "생강", "카다멈", "꿀"],
+    leafG: 6,
+    baseTotalMl: 320,
+    amounts: [
+      { name: "우림용 물", val: 120, unit: "ml", role: "liquid" },
+      { name: "우유", val: 200, unit: "ml", role: "liquid" },
+      { name: "편 썬 생강", val: 5, unit: "g", role: "spice" },
+      { name: "시나몬·카다멈", val: 2, unit: "g", role: "spice" },
+      { name: "꿀", val: 15, unit: "g", role: "sweet" }
+    ],
+    temp: "냄비 끓임",
+    seconds: 240,
+    desc: "아쌈 로얄 밀크티에 시나몬, 생강, 카다멈을 더해 몸이 따뜻해지는 인도식 차이입니다.",
+    steps: [
+      "냄비에 물과 편 썬 생강, 시나몬, 카다멈을 넣고 2분간 먼저 끓입니다.",
+      "아쌈 찻잎을 넣고 2분간 진하게 우립니다.",
+      "우유와 설탕/꿀을 넣고 끓어오르기 직전에 불을 꺼서 거릅니다."
+    ],
+    tip: "마실 때 목에 알싸함이 남지 않게 부드럽게 드시려면 '부드럽고 은은하게' 느낌으로 맞춰 보세요."
+  },
+  {
+    id: "pure-darjeeling-first",
+    title: "퓨어 다즐링 섬세 스트레이트",
+    base: "퓨어 다즐링",
+    derivedFrom: null,
+    category: "straight",
+    method: "hot",
+    moodTag: "청포도 머스캣향 · 맑고 섬세함",
+    ings: [],
+    leafG: 3,
+    baseTotalMl: 300,
+    amounts: [
+      { name: "식힌 물 (87°C)", val: 300, unit: "ml", role: "liquid" }
+    ],
+    temp: "87°C",
+    seconds: 150,
+    desc: "퓨어 다즐링 특유의 청포도향과 여린 꽃향을 떫은맛 없이 맑게 뽑아내는 추출법입니다.",
+    steps: [
+      "끓인 물을 한 김 식혀 85~88°C로 맞춥니다.",
+      "퓨어 다즐링 찻잎을 넣고 2분 30초간 가볍게 우립니다.",
+      "맑은 황금빛 수색일 때 바로 따라 마십니다."
+    ],
+    tip: "100°C 뜨거운 물을 부으면 섬세한 향이 날아가고 떫어지므로 온도를 낮추는 것이 핵심입니다."
+  },
+  {
+    id: "pure-darjeeling-sparkling",
+    title: "퓨어 다즐링 화이트 와인 티 에이드",
+    base: "퓨어 다즐링",
+    derivedFrom: "퓨어 다즐링",
+    category: "derived",
+    method: "iced",
+    moodTag: "화이트와인 같은 · 맑은 탄산",
+    ings: ["탄산수", "레몬"],
+    leafG: 5,
+    baseTotalMl: 300,
+    amounts: [
+      { name: "우림용 물 (88°C)", val: 150, unit: "ml", role: "liquid" },
+      { name: "차가운 탄산수", val: 150, unit: "ml", role: "liquid" },
+      { name: "레몬즙", val: 5, unit: "ml", role: "fruit" }
+    ],
+    temp: "88°C + 냉탄산",
+    seconds: 180,
+    desc: "퓨어 다즐링의 머스캣 향을 탄산과 레몬으로 살려 논알코올 샴페인처럼 즐기는 레시피입니다.",
+    steps: [
+      "88°C 물에 퓨어 다즐링 찻잎을 3분간 우린 뒤 차갑게 식힙니다.",
+      "얼음 잔에 레몬즙과 차가운 탄산수를 붓습니다.",
+      "식힌 다즐링을 부어 가볍게 한 번만 저어 마십니다."
+    ],
+    tip: "단맛을 원하면 설탕 시럽을 아주 소량(5ml 내외)만 넣어야 다즐링 향이 삽니다."
+  },
+  {
+    id: "fine-darjeeling-straight",
+    title: "파인 다즐링 클래식 스트레이트",
+    base: "파인 다즐링",
+    derivedFrom: null,
+    category: "straight",
+    method: "hot",
+    moodTag: "구수한 과일향 · 단단한 밸런스",
+    ings: [],
+    leafG: 3,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "뜨거운 물 (93°C)", val: 280, unit: "ml", role: "liquid" }
+    ],
+    temp: "93°C",
+    seconds: 180,
+    desc: "퓨어 다즐링보다 바디감이 탄탄하고 구수해 일상적으로 편하게 마시기 좋은 파인 다즐링 기본 레시피입니다.",
+    steps: [
+      "93°C 정도의 물에 파인 다즐링 찻잎을 넣습니다.",
+      "3분간 우려낸 뒤 스트레이트로 마시거나, 기호에 따라 각설탕 1개(약 4g)를 곁들입니다."
+    ],
+    tip: "바디감이 받쳐 주어 각설탕 1개만 넣어도 단맛과 홍차의 균형이 아주 잘 맞습니다."
+  },
+  {
+    id: "fine-darjeeling-peach-iced",
+    title: "파인 다즐링 복숭아 아이스티",
+    base: "파인 다즐링",
+    derivedFrom: "파인 다즐링",
+    category: "derived",
+    method: "iced",
+    moodTag: "향긋한 과일향 · 깔끔한 목넘김",
+    ings: ["복숭아", "설탕"],
+    leafG: 4.5,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "우림용 물 (94°C)", val: 160, unit: "ml", role: "liquid" },
+      { name: "급랭용 얼음", val: 120, unit: "g", role: "liquid" },
+      { name: "복숭아청 (또는 과육)", val: 30, unit: "g", role: "fruit" },
+      { name: "설탕", val: 4, unit: "g", role: "sweet" }
+    ],
+    temp: "94°C 급랭",
+    seconds: 180,
+    desc: "파인 다즐링의 은은한 과일향에 복숭아를 더해 맑고 고급스러운 풍미가 나는 아이스티입니다.",
+    steps: [
+      "94°C 물에 파인 다즐링을 3분간 우린 뒤 각설탕(또는 설탕)을 녹입니다.",
+      "복숭아청과 얼음을 채운 잔에 부어 급랭합니다."
+    ],
+    tip: "실론으로 만든 아이스티보다 향이 화사하고 여운이 부드럽습니다."
+  },
+  {
+    id: "eb-morning",
+    title: "잉글리시 브렉퍼스트 모닝티",
+    base: "잉글리시 브렉퍼스트",
+    derivedFrom: null,
+    category: "straight",
+    method: "hot",
+    moodTag: "또렷하고 개운한 · 모닝티",
+    ings: [],
+    leafG: 3,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (98°C)", val: 250, unit: "ml", role: "liquid" }
+    ],
+    temp: "98°C",
+    seconds: 180,
+    desc: "아침 잠을 깨워주는 깔끔하고 힘 있는 블렌드 홍차입니다.",
+    steps: [
+      "98°C 뜨거운 물에 찻잎을 넣습니다.",
+      "3분간 우려낸 뒤 아침 식사나 토스트와 곁들입니다."
+    ],
+    tip: "기호에 따라 우유를 살짝 타서 '빌더스 티' 스타일로 마셔도 좋습니다."
+  },
+  {
+    id: "eb-builders-tea",
+    title: "영국식 밀크티 (빌더스 티)",
+    base: "잉글리시 브렉퍼스트",
+    derivedFrom: "잉글리시 브렉퍼스트",
+    category: "derived",
+    method: "hot",
+    moodTag: "가볍고 구수한 · 데일리",
+    ings: ["우유", "각설탕"],
+    leafG: 4,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "끓는 물 (100°C)", val: 200, unit: "ml", role: "liquid" },
+      { name: "차가운 우유", val: 50, unit: "ml", role: "liquid" },
+      { name: "각설탕", val: 2, unit: "개 (약 8g)", role: "sweet" }
+    ],
+    temp: "100°C",
+    seconds: 240,
+    desc: "냄비 없이 머그컵 하나로 빠르고 구수하게 만드는 영국 일상 밀크티입니다.",
+    steps: [
+      "머그컵에 차가운 우유를 먼저 부어 둡니다(MIF 방식).",
+      "별도 포트에 끓는 물과 찻잎을 넣고 4분간 진하게 우립니다.",
+      "우려낸 홍차를 우유가 담긴 컵에 붓고 설탕을 취향껏 넣습니다."
+    ],
+    tip: "로얄 밀크티보다 가볍고 깔끔해 식후에 마시기 좋습니다."
+  },
+  {
+    id: "ceylon-lemon-iced",
+    title: "클래식 실론 레몬 아이스티",
+    base: "실론",
+    derivedFrom: "실론",
+    category: "derived",
+    method: "iced",
+    moodTag: "투명하고 새콤달콤 · 깔끔",
+    ings: ["레몬", "설탕"],
+    leafG: 5,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "우림용 물 (95°C)", val: 150, unit: "ml", role: "liquid" },
+      { name: "급랭용 얼음", val: 100, unit: "g", role: "liquid" },
+      { name: "레몬즙", val: 10, unit: "ml", role: "fruit" },
+      { name: "설탕", val: 15, unit: "g", role: "sweet" }
+    ],
+    temp: "95°C 급랭",
+    seconds: 180,
+    desc: "투명하고 깔끔한 실론 홍차에 레몬을 더해 수색이 맑고 청량한 정석 아이스티입니다.",
+    steps: [
+      "95°C 물에 실론 찻잎을 3분간 우립니다.",
+      "뜨거울 때 설탕이나 시럽을 완전히 녹입니다.",
+      "얼음이 가득 담긴 잔에 한 번에 부어 급랭한 뒤, 레몬 슬라이스와 레몬즙을 넣습니다."
+    ],
+    tip: "실론은 얼음을 만나도 탁해지는 크림다운 현상이 적어 아이스티에 최적입니다."
+  },
+  {
+    id: "hongkong-milktea",
+    title: "홍콩식 연유 밀크티 (나이차)",
+    base: "실론",
+    derivedFrom: "실론",
+    category: "derived",
+    method: "milkbrew",
+    moodTag: "진하고 달콤한 · 실키함",
+    ings: ["연유", "우유"],
+    leafG: 8,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "끓이는 물", val: 200, unit: "ml", role: "liquid" },
+      { name: "우유 (또는 무가당 연유)", val: 40, unit: "ml", role: "liquid" },
+      { name: "연유", val: 30, unit: "g", role: "sweet" }
+    ],
+    temp: "냄비 끓임",
+    seconds: 240,
+    desc: "아주 진하게 우려낸 실론 홍차에 달콤하고 묵직한 연유를 섞어 만드는 홍콩 차찬텡 스타일입니다.",
+    steps: [
+      "냄비에 물과 실론 찻잎을 넣고 중약불로 4분간 아주 진하게 끓입니다.",
+      "불을 끄고 3분 더 뜸을 들인 뒤 찻잎을 꾹 짜서 거릅니다.",
+      "컵에 연유와 우유를 넣고 진한 홍차를 부어 잘 섞습니다."
+    ],
+    tip: "얼음을 잔뜩 넣으면 홍콩식 아이스 나이차로 즐길 수 있습니다."
+  },
+  {
+    id: "peach-iced-tea",
+    title: "과육 가득 복숭아 아이스티",
+    base: "실론",
+    derivedFrom: "실론",
+    category: "derived",
+    method: "iced",
+    moodTag: "향긋한 과즙 · 부드러운 단맛",
+    ings: ["복숭아", "설탕"],
+    leafG: 4,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "우림용 물 (95°C)", val: 150, unit: "ml", role: "liquid" },
+      { name: "급랭용 얼음", val: 100, unit: "g", role: "liquid" },
+      { name: "복숭아청 (또는 과육)", val: 30, unit: "g", role: "fruit" },
+      { name: "설탕", val: 5, unit: "g", role: "sweet" }
+    ],
+    temp: "95°C 급랭",
+    seconds: 180,
+    desc: "인공 향료 대신 실제 복숭아청이나 생과육으로 만드는 깔끔한 복숭아 아이스티입니다.",
+    steps: [
+      "실론 찻잎을 95°C 물에 3분간 우려 식힙니다.",
+      "컵 바닥에 복숭아청을 담고 얼음을 채웁니다.",
+      "식힌 홍차를 부어 아래쪽 청이 잘 섞이도록 저어 마십니다."
+    ],
+    tip: "아쌈이나 기문보다는 깔끔한 실론이나 다즐링이 복숭아 향을 잘 받쳐줍니다."
+  },
+  {
+    id: "orange-spice-hot",
+    title: "오렌지 시나몬 핫티",
+    base: "실론",
+    derivedFrom: "실론",
+    category: "derived",
+    method: "hot",
+    moodTag: "은은한 과일향 · 따뜻한 온기",
+    ings: ["오렌지", "시나몬", "꿀"],
+    leafG: 3,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 250, unit: "ml", role: "liquid" },
+      { name: "오렌지 과육/슬라이스", val: 30, unit: "g", role: "fruit" },
+      { name: "시나몬 스틱", val: 3, unit: "g", role: "spice" },
+      { name: "꿀", val: 10, unit: "g", role: "sweet" }
+    ],
+    temp: "95°C",
+    seconds: 180,
+    desc: "겨울 저녁에 잘 어울리는 뱅쇼 느낌의 따뜻한 과일·스파이스 홍차입니다.",
+    steps: [
+      "티포트에 실론 찻잎, 오렌지 슬라이스, 시나몬 스틱을 함께 넣습니다.",
+      "뜨거운 물을 붓고 3분간 우립니다.",
+      "꿀을 녹여 따뜻하게 마십니다."
+    ],
+    tip: "오렌지 껍질의 하얀 부분을 살짝 제거하면 쓴맛 없이 향긋합니다."
+  },
+  {
+    id: "keemun-straight",
+    title: "기문(키먼) 와인향 스트레이트",
+    base: "기문",
+    derivedFrom: null,
+    category: "straight",
+    method: "hot",
+    moodTag: "그윽한 난초향 · 깊은 여운",
+    ings: [],
+    leafG: 3,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 250, unit: "ml", role: "liquid" }
+    ],
+    temp: "95°C",
+    seconds: 180,
+    desc: "은은한 훈연향과 난초·건포도 같은 묵직한 단향이 감도는 중국 세계 3대 홍차입니다.",
+    steps: [
+      "95°C 물에 기문 찻잎을 넣습니다.",
+      "3분간 우려 짙은 붉은 수색과 그윽한 향을 천천히 즐깁니다."
+    ],
+    tip: "디저트(다크 초콜릿, 파운드 케이크)와 곁들이면 궁합이 아주 좋습니다."
+  },
+  {
+    id: "uva-straight",
+    title: "실론 우바 멘톨 스트레이트",
+    base: "실론 우바",
+    derivedFrom: null,
+    category: "straight",
+    method: "hot",
+    moodTag: "시원한 멘톨향 · 쨍한 청량감",
+    ings: [],
+    leafG: 3,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 280, unit: "ml", role: "liquid" }
+    ],
+    temp: "95°C",
+    seconds: 180,
+    desc: "우바 고유의 화하고 시원한 민트(멘톨) 아로마와 단단한 타닌감을 느끼는 스트레이트입니다.",
+    steps: [
+      "95°C 뜨거운 물에 실론 우바 찻잎을 넣습니다.",
+      "3분간 우린 뒤 한 모금 머금고 코끝으로 올라오는 멘톨 향을 음미합니다."
+    ],
+    tip: "기름진 식사나 케이크 뒤에 마시면 입안이 아주 개운해집니다."
+  },
+  {
+    id: "uva-milktea",
+    title: "실론 우바 릴리프 밀크티",
+    base: "실론 우바",
+    derivedFrom: "실론 우바",
+    category: "derived",
+    method: "hot",
+    moodTag: "깔끔한 우유 · 끝맛이 화한",
+    ings: ["우유", "설탕"],
+    leafG: 5,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "우림용 물 (98°C)", val: 140, unit: "ml", role: "liquid" },
+      { name: "데운 우유 (65°C)", val: 140, unit: "ml", role: "liquid" },
+      { name: "설탕", val: 8, unit: "g", role: "sweet" }
+    ],
+    temp: "98°C",
+    seconds: 240,
+    desc: "아쌈 밀크티보다 느끼하지 않고, 우유의 고소함 뒤에 우바 특유의 시원한 멘톨 향이 남는 밀크티입니다.",
+    steps: [
+      "98°C 물에 실론 우바 찻잎을 4분간 진하게 우립니다.",
+      "따뜻하게 데운 우유와 설탕을 넣어 부드럽게 섞습니다."
+    ],
+    tip: "차갑게 식혀 아이스 밀크티로 드셔도 청량감이 살아납니다."
+  },
+  {
+    id: "uva-lemon-iced",
+    title: "실론 우바 레몬 아이스티",
+    base: "실론 우바",
+    derivedFrom: "실론 우바",
+    category: "derived",
+    method: "iced",
+    moodTag: "짜릿한 상쾌함 · 멘톨+레몬",
+    ings: ["레몬", "꿀"],
+    leafG: 4.5,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "우림용 물 (95°C)", val: 160, unit: "ml", role: "liquid" },
+      { name: "급랭용 얼음", val: 120, unit: "g", role: "liquid" },
+      { name: "레몬즙", val: 10, unit: "ml", role: "fruit" },
+      { name: "꿀", val: 10, unit: "g", role: "sweet" }
+    ],
+    temp: "95°C 급랭",
+    seconds: 180,
+    desc: "우바의 시원한 민트 느낌과 레몬의 상큼함이 만나 일반 실론 아이스티보다 훨씬 개운한 맛을 냅니다.",
+    steps: [
+      "95°C 물에 실론 우바를 3분간 우린 뒤 꿀을 녹입니다.",
+      "얼음 잔에 부어 급랭한 후 레몬즙을 넣어 섞습니다."
+    ],
+    tip: "레몬 슬라이스를 한 조각 띄우면 향이 한결 화사해집니다."
+  },
+  {
+    id: "apple-tea-straight",
+    title: "애플티 클래식 스트레이트",
+    base: "애플티",
+    derivedFrom: null,
+    category: "straight",
+    method: "hot",
+    moodTag: "달콤한 사과향 · 편안한 목넘김",
+    ings: [],
+    leafG: 3,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 280, unit: "ml", role: "liquid" }
+    ],
+    temp: "95°C",
+    seconds: 180,
+    desc: "잘 익은 사과의 달콤한 아로마가 은은하게 퍼지는 가향 홍차 기본 레시피입니다.",
+    steps: [
+      "95°C 물에 애플티 찻잎을 넣습니다.",
+      "뚜껑을 덮고 3분간 우려 사과의 향기가 날아가지 않게 합니다."
+    ],
+    tip: "설탕을 넣지 않아도 사과 가향 덕분에 부드러운 단맛의 느낌을 줍니다."
+  },
+  {
+    id: "apple-cinnamon-hot",
+    title: "따뜻한 애플 시나몬 티",
+    base: "애플티",
+    derivedFrom: "애플티",
+    category: "derived",
+    method: "hot",
+    moodTag: "애플파이 같은 · 달콤하고 포근함",
+    ings: ["시나몬", "꿀", "사과"],
+    leafG: 3.5,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 280, unit: "ml", role: "liquid" },
+      { name: "얇게 썬 생사과", val: 25, unit: "g", role: "fruit" },
+      { name: "시나몬 스틱", val: 3, unit: "g", role: "spice" },
+      { name: "꿀", val: 12, unit: "g", role: "sweet" }
+    ],
+    temp: "95°C",
+    seconds: 210,
+    desc: "애플티에 생사과와 시나몬, 꿀을 더해 마치 따뜻한 애플파이 한 모금 같은 풍미를 내는 겨울 티입니다.",
+    steps: [
+      "티포트에 애플티 찻잎, 얇게 썬 사과, 시나몬 스틱을 함께 넣습니다.",
+      "뜨거운 물을 붓고 3분 30초간 충분히 우립니다.",
+      "잔에 따른 뒤 꿀을 녹여 따뜻하게 마십니다."
+    ],
+    tip: "우려낸 사과 조각을 마지막에 같이 드시면 은은한 홍차 향이 배어 있어 맛있습니다."
+  },
+  {
+    id: "apple-sparkling-ade",
+    title: "스파클링 애플 티 에이드",
+    base: "애플티",
+    derivedFrom: "애플티",
+    category: "derived",
+    method: "iced",
+    moodTag: "청량하고 상쾌한 · 과일 탄산",
+    ings: ["탄산수", "사과", "레몬"],
+    leafG: 5,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "우림용 물 (95°C)", val: 120, unit: "ml", role: "liquid" },
+      { name: "차가운 탄산수", val: 160, unit: "ml", role: "liquid" },
+      { name: "사과청 또는 다진 사과", val: 30, unit: "g", role: "fruit" },
+      { name: "레몬즙", val: 5, unit: "ml", role: "fruit" }
+    ],
+    temp: "95°C + 냉탄산",
+    seconds: 180,
+    desc: "사과 홍차의 달콤한 향에 탄산수와 레몬의 산미를 더해 깔끔하게 즐기는 아이스 티 에이드입니다.",
+    steps: [
+      "우림용 물에 애플티를 3분간 진하게 우려 식힙니다.",
+      "얼음 잔에 사과청과 레몬즙을 넣고 차가운 탄산수를 붓습니다.",
+      "식힌 애플티를 천천히 부어 가볍게 저어 마십니다."
+    ],
+    tip: "탄산수 대신 사이다를 쓰실 경우 사과청의 양을 절반으로 줄여 주세요."
+  },
+  {
+    id: "lady-grey-straight",
+    title: "레이디 그레이 스트레이트",
+    base: "레이디 그레이",
+    derivedFrom: null,
+    category: "straight",
+    method: "hot",
+    moodTag: "화사한 오렌지·꽃향 · 가벼움",
+    ings: [],
+    leafG: 3,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "뜨거운 물 (93°C)", val: 280, unit: "ml", role: "liquid" }
+    ],
+    temp: "93°C",
+    seconds: 180,
+    desc: "얼그레이에 오렌지·레몬 껍질과 수레국화를 더해 훨씬 부드럽고 화사한 시트러스 홍차입니다.",
+    steps: [
+      "끓인 물을 살짝 식혀 93°C 정도로 맞춥니다.",
+      "레이디 그레이 찻잎을 3분간 우려 가볍고 산뜻하게 즐깁니다."
+    ],
+    tip: "얼그레이의 묵직한 베르가못 향이 부담스러울 때 가장 좋은 대안입니다."
+  },
+  {
+    id: "lady-grey-orange-iced",
+    title: "레이디 그레이 오렌지 아이스티",
+    base: "레이디 그레이",
+    derivedFrom: "레이디 그레이",
+    category: "derived",
+    method: "iced",
+    moodTag: "싱그럽고 화사한 · 시트러스",
+    ings: ["오렌지", "꿀"],
+    leafG: 4.5,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "우림용 물 (93°C)", val: 160, unit: "ml", role: "liquid" },
+      { name: "급랭용 얼음", val: 120, unit: "g", role: "liquid" },
+      { name: "오렌지 슬라이스/과즙", val: 25, unit: "g", role: "fruit" },
+      { name: "꿀", val: 10, unit: "g", role: "sweet" }
+    ],
+    temp: "93°C 급랭",
+    seconds: 180,
+    desc: "레이디 그레이의 오렌지 껍질 향을 생오렌지와 꿀로 한층 화사하게 살린 아이스티입니다.",
+    steps: [
+      "93°C 물에 레이디 그레이를 3분간 우려 꿀을 녹입니다.",
+      "얼음과 오렌지 슬라이스를 넣은 잔에 부어 급랭합니다."
+    ],
+    tip: "가볍고 산뜻해 오후 나른한 시간에 기분 전환용으로 좋습니다."
+  },
+  {
+    id: "ceylon-lime-ade",
+    title: "실론 라임 스파클링 아이스티",
+    base: "실론",
+    derivedFrom: "실론",
+    category: "derived",
+    method: "iced",
+    moodTag: "톡 쏘는 라임 · 초록빛 청량함",
+    ings: ["라임", "탄산수", "설탕"],
+    leafG: 5,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "우림용 물 (95°C)", val: 120, unit: "ml", role: "liquid" },
+      { name: "차가운 탄산수", val: 160, unit: "ml", role: "liquid" },
+      { name: "라임즙", val: 12, unit: "ml", role: "fruit" },
+      { name: "설탕", val: 12, unit: "g", role: "sweet" }
+    ],
+    temp: "95°C + 냉탄산",
+    seconds: 180,
+    desc: "레몬보다 한결 쌉싸름하고 청량한 라임 향이 실론 홍차와 어우러지는 스파클링 티입니다.",
+    steps: [
+      "95°C 물에 실론 찻잎을 3분간 진하게 우린 뒤 설탕을 녹여 식힙니다.",
+      "얼음 잔에 라임즙과 차가운 탄산수를 붓고 식힌 홍차를 천천히 채웁니다."
+    ],
+    tip: "애플민트 잎을 몇 장 살짝 두드려 넣으면 모히또 느낌으로 즐기실 수 있습니다."
+  },
+  {
+    id: "ceylon-berry-iced",
+    title: "실론 베리 루비 아이스티",
+    base: "실론",
+    derivedFrom: "실론",
+    category: "derived",
+    method: "iced",
+    moodTag: "새콤달콤한 베리 · 화사한 루비색",
+    ings: ["베리", "꿀"],
+    leafG: 4,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "우림용 물 (95°C)", val: 160, unit: "ml", role: "liquid" },
+      { name: "급랭용 얼음", val: 120, unit: "g", role: "liquid" },
+      { name: "베리청 (딸기·라즈베리·블루베리)", val: 35, unit: "g", role: "fruit" },
+      { name: "꿀", val: 8, unit: "g", role: "sweet" }
+    ],
+    temp: "95°C 급랭",
+    seconds: 180,
+    desc: "투명한 실론 홍차에 베리청을 더해 색감도 곱고 새콤달콤하게 즐길 수 있는 과일 아이스티입니다.",
+    steps: [
+      "95°C 물에 실론을 3분간 우린 뒤 꿀을 녹여 식힙니다.",
+      "컵 바닥에 베리청을 담고 얼음을 채운 뒤 식힌 홍차를 부어 섞습니다."
+    ],
+    tip: "냉동 라즈베리나 블루베리를 얼음 대신 몇 알 넣으면 끝까지 진하게 드실 수 있습니다."
+  },
+  {
+    id: "ceylon-ginger-honey",
+    title: "실론 진저 허니 핫티",
+    base: "실론",
+    derivedFrom: "실론",
+    category: "derived",
+    method: "hot",
+    moodTag: "개운하고 따뜻한 · 알싸한 꿀맛",
+    ings: ["생강", "꿀"],
+    leafG: 3.5,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 280, unit: "ml", role: "liquid" },
+      { name: "편 썬 생강 (또는 생강청)", val: 6, unit: "g", role: "spice" },
+      { name: "꿀", val: 14, unit: "g", role: "sweet" }
+    ],
+    temp: "95°C",
+    seconds: 210,
+    desc: "카다멈이나 시나몬 없이 생강과 꿀만으로 깔끔하게 몸을 녹여 주는 따뜻한 홍차입니다.",
+    steps: [
+      "티포트에 편 썬 생강과 실론 찻잎을 함께 넣습니다.",
+      "95°C 물을 붓고 3분 30초간 우려냅니다.",
+      "잔에 따른 뒤 꿀을 녹여 따뜻하게 마십니다."
+    ],
+    tip: "생강청을 쓰실 경우 꿀의 양을 절반 정도로 줄이시면 딱 맞습니다."
+  },
+  {
+    id: "earl-grey-vanilla-straight",
+    title: "바닐라 얼그레이 핫티",
+    base: "얼그레이",
+    derivedFrom: "얼그레이",
+    category: "derived",
+    method: "hot",
+    moodTag: "부드러운 바닐라 · 우유 없이 깔끔",
+    ings: ["바닐라 시럽"],
+    leafG: 3,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 280, unit: "ml", role: "liquid" },
+      { name: "바닐라 시럽", val: 12, unit: "ml", role: "sweet" }
+    ],
+    temp: "95°C",
+    seconds: 180,
+    desc: "우유 없이 얼그레이에 바닐라 시럽만 살짝 더해 크림 같은 달콤함과 베르가못 향을 깔끔하게 즐기는 레시피입니다.",
+    steps: [
+      "95°C 물에 얼그레이 찻잎을 3분간 우립니다.",
+      "찻잎을 거른 뒤 바닐라 시럽을 넣어 가볍게 저어 마십니다."
+    ],
+    tip: "바닐라 라떼보다 훨씬 가볍고 향이 또렷하게 느껴집니다."
+  },
+  {
+    id: "assam-vanilla-latte",
+    title: "아쌈 바닐라 밀크티",
+    base: "아쌈",
+    derivedFrom: "아쌈",
+    category: "derived",
+    method: "hot",
+    moodTag: "달콤고소한 · 디저트 같은 밀크티",
+    ings: ["우유", "바닐라 시럽"],
+    leafG: 5,
+    baseTotalMl: 300,
+    amounts: [
+      { name: "우림용 물 (98°C)", val: 120, unit: "ml", role: "liquid" },
+      { name: "데운 우유 (65°C)", val: 180, unit: "ml", role: "liquid" },
+      { name: "바닐라 시럽", val: 15, unit: "ml", role: "sweet" }
+    ],
+    temp: "98°C",
+    seconds: 210,
+    desc: "진한 아쌈 밀크티에 설탕 대신 바닐라 시럽을 넣어 부드럽고 풍성한 바닐라 향을 더한 레시피입니다.",
+    steps: [
+      "98°C 물에 아쌈 찻잎을 3분 30초간 진하게 우립니다.",
+      "바닐라 시럽과 데운 우유를 섞어 따뜻하게 즐깁니다."
+    ],
+    tip: "얼음을 넣으면 아이스 바닐라 밀크티로도 아주 잘 어울립니다."
+  },
+  {
+    id: "eb-cube-sugar-afternoon",
+    title: "각설탕 애프터눈 블랙티",
+    base: "잉글리시 브렉퍼스트",
+    derivedFrom: "잉글리시 브렉퍼스트",
+    category: "derived",
+    method: "hot",
+    moodTag: "클래식한 단맛 · 묵직한 여운",
+    ings: ["각설탕"],
+    leafG: 3,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (98°C)", val: 250, unit: "ml", role: "liquid" },
+      { name: "각설탕", val: 1, unit: "개 (약 4g)", role: "sweet" }
+    ],
+    temp: "98°C",
+    seconds: 180,
+    desc: "우유 없이 진하게 우린 홍차에 각설탕을 녹여 쌉싸름함과 단맛의 균형을 즐기는 전통 티타임 스타일입니다.",
+    steps: [
+      "98°C 물에 잉글리시 브렉퍼스트 찻잎을 3분간 우립니다.",
+      "잔에 따른 뒤 각설탕을 넣고 천천히 녹여 마십니다."
+    ],
+    tip: "러시아식처럼 각설탕을 입에 살짝 물고 뜨거운 홍차를 마시면 단맛의 층위가 다르게 느껴집니다."
+  },
+  {
+    id: "ceylon-honey-hot",
+    title: "실론 허니 블랙티",
+    base: "실론",
+    derivedFrom: "실론",
+    category: "derived",
+    method: "hot",
+    moodTag: "맑고 은은한 · 부드러운 꿀향",
+    ings: ["꿀"],
+    leafG: 3,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 280, unit: "ml", role: "liquid" },
+      { name: "꿀", val: 12, unit: "g", role: "sweet" }
+    ],
+    temp: "95°C",
+    seconds: 180,
+    desc: "부재료 없이 깔끔한 실론 홍차에 꿀만 더해 목 넘김이 부드럽고 은은한 달콤함을 주는 데일리 티입니다.",
+    steps: [
+      "95°C 물에 실론 찻잎을 3분간 우립니다.",
+      "한 김 식힌 뒤 꿀을 넣고 잘 저어 마십니다."
+    ],
+    tip: "너무 팔팔 끓을 때보다 70~80°C 정도로 식었을 때 꿀을 넣으면 꿀의 향이 더 잘 살아납니다."
+  },
+  {
+    id: "assam-sweet-hot",
+    title: "아쌈 스위트 블랙티",
+    base: "아쌈",
+    derivedFrom: "아쌈",
+    category: "derived",
+    method: "hot",
+    moodTag: "구수한 몰트 · 깔끔한 단맛",
+    ings: ["설탕"],
+    leafG: 3,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "뜨거운 물 (98°C)", val: 280, unit: "ml", role: "liquid" },
+      { name: "설탕", val: 8, unit: "g", role: "sweet" }
+    ],
+    temp: "98°C",
+    seconds: 180,
+    desc: "구수하고 묵직한 아쌈 홍차에 설탕을 더해 몰트 향과 감칠맛을 끌어올린 기본 파생 티입니다.",
+    steps: [
+      "98°C 물에 아쌈 찻잎을 3분간 우립니다.",
+      "설탕을 넣고 완전히 녹여 마십니다."
+    ],
+    tip: "비정제 원당이나 흑설탕을 쓰시면 아쌈의 몰트 향과 훨씬 잘 어우러집니다."
+  },
+  {
+    id: "uva-tangerine-hot",
+    title: "실론 우바 귤 시나몬 핫티",
+    base: "실론 우바",
+    derivedFrom: "실론 우바",
+    category: "derived",
+    method: "hot",
+    moodTag: "겨울 감귤 · 스파이시",
+    ings: ["오렌지", "시나몬", "꿀"],
+    leafG: 3,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 230, unit: "ml", role: "liquid" },
+      { name: "귤즙 (직접 짠 즙)", val: 25, unit: "ml", role: "fruit" },
+      { name: "귤 겉껍질 (주황색 부분)", val: 2, unit: "g", role: "spice" },
+      { name: "시나몬 스틱", val: 3, unit: "g", role: "spice" },
+      { name: "꿀", val: 6, unit: "g", role: "sweet" }
+    ],
+    temp: "95°C",
+    seconds: 180,
+    desc: "우바의 상쾌한 멘톨감에 귤즙의 달콤함과 겉껍질 향유, 시나몬을 더한 겨울 맞춤 핫티입니다.",
+    steps: [
+      "95°C 물에 실론 우바 찻잎과 시나몬 스틱을 넣고 3분간 우립니다.",
+      "찻잎을 거른 뒤 귤즙과 꿀을 넣고 잘 저어줍니다.",
+      "마지막에 귤 겉껍질(하얀 속껍질 제외)을 살짝 비틀어 향유만 띄우고 마십니다."
+    ],
+    tip: "과육을 통째로 넣으면 하얀 속껍질 때문에 떫어지니 즙과 겉껍질 향유만 쓰는 것이 핵심입니다."
+  },
+  {
+    id: "uva-yuja-hot",
+    title: "실론 우바 유자 허니 티",
+    base: "실론 우바",
+    derivedFrom: "실론 우바",
+    category: "derived",
+    method: "hot",
+    moodTag: "상큼한 유자 · 깔끔한 여운",
+    ings: ["유자청", "꿀"],
+    leafG: 3,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 235, unit: "ml", role: "liquid" },
+      { name: "유자청", val: 30, unit: "g", role: "fruit" }
+    ],
+    temp: "95°C",
+    seconds: 180,
+    desc: "우바의 청량한 목넘김이 유자청의 진한 달콤함을 깔끔하게 잡아주는 티입니다.",
+    steps: [
+      "잔에 유자청을 미리 담아 둡니다.",
+      "95°C 물에 우바 찻잎을 3분간 우려 잔에 붓고 잘 저어 마십니다."
+    ],
+    tip: "설탕이나 꿀을 따로 넣지 않아도 유자청만으로 당도가 충분합니다."
+  },
+  {
+    id: "pure-darj-sparkling",
+    title: "퓨어 다즐링 샴페인 아이스티",
+    base: "퓨어 다즐링",
+    derivedFrom: "퓨어 다즐링",
+    category: "cold",
+    method: "iced",
+    moodTag: "머스캣 향 · 청량 탄산",
+    ings: ["탄산수", "레몬", "꿀"],
+    leafG: 4,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (90°C)", val: 120, unit: "ml", role: "liquid" },
+      { name: "차가운 탄산수", val: 135, unit: "ml", role: "liquid" },
+      { name: "레몬즙", val: 5, unit: "ml", role: "fruit" },
+      { name: "꿀", val: 5, unit: "g", role: "sweet" }
+    ],
+    temp: "90°C + 냉탄산",
+    seconds: 180,
+    desc: "머스캣 풍미의 퓨어 다즐링에 탄산과 레몬 한 방울을 더해 논알코올 샴페인처럼 즐기는 티입니다.",
+    steps: [
+      "90°C 물에 퓨어 다즐링을 3분간 진하게 우리고 꿀을 녹여 식힙니다.",
+      "얼음을 채운 잔에 차가운 탄산수와 레몬즙을 붓고 차를 천천히 얹습니다."
+    ],
+    tip: "레몬즙이 너무 많으면 다즐링 특유의 섬세한 꽃향이 묻히니 5ml 내외로 소량만 넣으세요."
+  },
+  {
+    id: "pure-darj-rosemary",
+    title: "퓨어 다즐링 허브 핫티",
+    base: "퓨어 다즐링",
+    derivedFrom: "퓨어 다즐링",
+    category: "derived",
+    method: "hot",
+    moodTag: "싱그러운 허브 · 맑은 밸런스",
+    ings: ["로즈마리", "꿀"],
+    leafG: 3,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (90°C)", val: 255, unit: "ml", role: "liquid" },
+      { name: "생로즈마리 (또는 허브)", val: 2, unit: "g", role: "spice" },
+      { name: "꿀", val: 5, unit: "g", role: "sweet" }
+    ],
+    temp: "90°C",
+    seconds: 150,
+    desc: "섬세한 다즐링에 싱그러운 허브 향을 가볍게 입혀 기분 전환하기 좋은 스트레이트 파생입니다.",
+    steps: [
+      "90°C 물에 퓨어 다즐링을 2분 30초 우립니다.",
+      "마지막 30초 동안 로즈마리를 함께 담갔다가 건져내고 꿀을 소량 섞습니다."
+    ],
+    tip: "허브를 처음부터 오래 우리면 풋내가 날 수 있어 마지막 30초만 담그는 게 좋습니다."
+  },
+  {
+    id: "fine-darj-sangria",
+    title: "파인 다즐링 오렌지 에이드",
+    base: "파인 다즐링",
+    derivedFrom: "파인 다즐링",
+    category: "cold",
+    method: "iced",
+    moodTag: "과일 에이드 · 상쾌한 탄산",
+    ings: ["오렌지", "탄산수", "꿀"],
+    leafG: 4,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (92°C)", val: 120, unit: "ml", role: "liquid" },
+      { name: "차가운 탄산수", val: 135, unit: "ml", role: "liquid" },
+      { name: "오렌지 슬라이스", val: 25, unit: "g", role: "fruit" },
+      { name: "꿀", val: 8, unit: "g", role: "sweet" }
+    ],
+    temp: "92°C + 냉탄산",
+    seconds: 180,
+    desc: "부드러운 파인 다즐링에 오렌지 슬라이스와 탄산수를 더한 화사한 티 에이드입니다.",
+    steps: [
+      "92°C 물에 파인 다즐링을 3분간 진하게 우리고 꿀을 녹여 식힙니다.",
+      "오렌지 슬라이스를 넣은 잔에 얼음과 탄산수를 채우고 차를 부어 완성합니다."
+    ],
+    tip: "파인 다즐링은 퓨어 다즐링보다 바디감이 있어 과일 에이드로도 잘 버팁니다."
+  },
+  {
+    id: "fine-darj-ginger-hot",
+    title: "파인 다즐링 생강 허니 핫티",
+    base: "파인 다즐링",
+    derivedFrom: "파인 다즐링",
+    category: "derived",
+    method: "hot",
+    moodTag: "따뜻한 온기 · 진저 허니",
+    ings: ["생강", "꿀"],
+    leafG: 3,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 250, unit: "ml", role: "liquid" },
+      { name: "생강 슬라이스", val: 5, unit: "g", role: "spice" },
+      { name: "꿀", val: 12, unit: "g", role: "sweet" }
+    ],
+    temp: "95°C",
+    seconds: 180,
+    desc: "은은한 꽃향의 파인 다즐링에 생강과 꿀을 더해 목이 칼칼하거나 쌀쌀한 날 마시기 좋은 차입니다.",
+    steps: [
+      "얇게 썬 생강을 먼저 컵에 넣고 95°C 물을 부어 1분간 향을 냅니다.",
+      "파인 다즐링 찻잎을 넣고 3분간 우린 뒤 건져내고 꿀을 타서 마십니다."
+    ],
+    tip: "생강 양을 취향껏 3~6g 사이로 조절하면 맵지 않고 부드럽습니다."
+  },
+  {
+    id: "russian-berry-jam",
+    title: "러시안 베리 잼 티",
+    base: "잉글리시 브렉퍼스트",
+    derivedFrom: "잉글리시 브렉퍼스트",
+    category: "derived",
+    method: "hot",
+    moodTag: "달콤한 과일잼 · 클래식",
+    ings: ["베리", "잼"],
+    leafG: 3,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (98°C)", val: 245, unit: "ml", role: "liquid" },
+      { name: "딸기잼 (또는 베리잼)", val: 20, unit: "g", role: "sweet" }
+    ],
+    temp: "98°C",
+    seconds: 180,
+    desc: "진한 블랙티와 달콤한 딸기·베리 잼을 함께 곁들이는 전통 러시안 스타일 티입니다.",
+    steps: [
+      "98°C 물에 잉글리시 브렉퍼스트를 3분간 진하게 우립니다.",
+      "찻잔에 딸기잼이나 베리청을 넣고 잘 저어 녹여 마십니다."
+    ],
+    tip: "차에 바로 타지 않고 잼을 한 스푼 입에 머금고 홍차를 마시는 것도 정통 방식입니다."
+  },
+  {
+    id: "assam-caramel-milk",
+    title: "솔티드 카라멜 밀크티",
+    base: "아쌈",
+    derivedFrom: "아쌈",
+    category: "milk",
+    method: "hot",
+    moodTag: "단짠 풍미 · 진한 밀크티",
+    ings: ["우유", "카라멜 시럽"],
+    leafG: 5,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (98°C)", val: 115, unit: "ml", role: "liquid" },
+      { name: "데운 우유", val: 135, unit: "ml", role: "liquid" },
+      { name: "카라멜 (또는 바닐라) 시럽", val: 15, unit: "ml", role: "sweet" }
+    ],
+    temp: "98°C + 우유 65°C",
+    seconds: 240,
+    desc: "구수한 아쌈 밀크티에 카라멜 시럽과 소금 한 꼬집을 더해 카페 메뉴처럼 완성하는 밀크티입니다.",
+    steps: [
+      "98°C 물에 아쌈 찻잎을 4분간 진하게 우립니다.",
+      "데운 우유와 시럽, 소금 아주 약간(0.3g)을 넣고 거품을 살짝 내어 마십니다."
+    ],
+    tip: "소금은 정말 한 꼬집만 넣어야 단맛이 살아나고 짜지 않습니다."
+  },
+  {
+    id: "earlgrey-choco-milk",
+    title: "얼그레이 초코 밀크티",
+    base: "얼그레이",
+    derivedFrom: "얼그레이",
+    category: "milk",
+    method: "hot",
+    moodTag: "베르가못 · 다크 초콜릿",
+    ings: ["우유", "코코아", "설탕"],
+    leafG: 5,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 115, unit: "ml", role: "liquid" },
+      { name: "데운 우유", val: 135, unit: "ml", role: "liquid" },
+      { name: "다크 초콜릿 (또는 코코아)", val: 10, unit: "g", role: "spice" },
+      { name: "설탕", val: 8, unit: "g", role: "sweet" }
+    ],
+    temp: "95°C + 우유 65°C",
+    seconds: 210,
+    desc: "얼그레이의 오렌지·베르가못 향과 다크 초콜릿이 환상적인 궁합을 이루는 디저트 밀크티입니다.",
+    steps: [
+      "95°C 물에 얼그레이 찻잎을 3분 30초간 진하게 우립니다.",
+      "데운 우유에 초콜릿과 설탕을 미리 녹인 뒤 홍차를 부어 섞습니다."
+    ],
+    tip: "오렌지 필이 들어간 다크 초콜릿을 쓰면 향이 훨씬 입체적으로 살아납니다."
+  },
+  {
+    id: "ceylon-mint-iced",
+    title: "모로칸 민트 실론 아이스티",
+    base: "실론",
+    derivedFrom: "실론",
+    category: "cold",
+    method: "iced",
+    moodTag: "시원한 민트 · 갈증 해소",
+    ings: ["민트", "설탕"],
+    leafG: 4,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 150, unit: "ml", role: "liquid" },
+      { name: "급랭용 얼음", val: 105, unit: "g", role: "liquid" },
+      { name: "생민트 잎", val: 3, unit: "g", role: "spice" },
+      { name: "설탕", val: 12, unit: "g", role: "sweet" }
+    ],
+    temp: "95°C 급랭",
+    seconds: 180,
+    desc: "깔끔한 실론 홍차에 생민트 잎과 설탕을 더하고 얼음으로 급랭해 청량감을 극대화한 아이스티입니다.",
+    steps: [
+      "95°C 물에 실론 찻잎과 민트 잎을 함께 넣고 3분간 우린 뒤 설탕을 녹입니다.",
+      "얼음이 가득 찬 잔에 한 번에 부어 급랭해 마십니다."
+    ],
+    tip: "민트 잎을 손바닥으로 가볍게 한 번 쳐서 넣으면 향이 더 시원하게 올라옵니다."
+  },
+  {
+    id: "apple-vanilla-milk",
+    title: "애플 바닐라 밀크티",
+    base: "애플티",
+    derivedFrom: "애플티",
+    category: "milk",
+    method: "hot",
+    moodTag: "크리미한 사과 · 바닐라 향",
+    ings: ["우유", "바닐라 시럽"],
+    leafG: 5,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 115, unit: "ml", role: "liquid" },
+      { name: "데운 우유", val: 135, unit: "ml", role: "liquid" },
+      { name: "바닐라 시럽", val: 12, unit: "ml", role: "sweet" }
+    ],
+    temp: "95°C + 우유 65°C",
+    seconds: 210,
+    desc: "달콤한 애플티에 부드러운 우유와 바닐라 시럽을 더해 애플 커스터드 파이처럼 즐기는 밀크티입니다.",
+    steps: [
+      "95°C 물에 애플티 찻잎을 3분 30초간 진하게 우립니다.",
+      "데운 우유와 바닐라 시럽을 넣고 잘 저어 마십니다."
+    ],
+    tip: "위에 시나몬 파우더를 살짝 뿌리면 디저트 느낌이 한층 살아납니다."
+  },
+  {
+    id: "apple-ginger-lemon",
+    title: "애플 진저 레몬 핫티",
+    base: "애플티",
+    derivedFrom: "애플티",
+    category: "derived",
+    method: "hot",
+    moodTag: "상큼한 레몬 · 따뜻한 생강",
+    ings: ["레몬", "생강", "꿀"],
+    leafG: 3,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 245, unit: "ml", role: "liquid" },
+      { name: "레몬즙", val: 8, unit: "ml", role: "fruit" },
+      { name: "생강 슬라이스", val: 4, unit: "g", role: "spice" },
+      { name: "꿀", val: 10, unit: "g", role: "sweet" }
+    ],
+    temp: "95°C",
+    seconds: 180,
+    desc: "애플티의 달콤한 과일향에 상큼한 레몬즙과 알싸한 생강을 더해 개운하게 마시는 핫티입니다.",
+    steps: [
+      "95°C 물에 애플티와 생강 슬라이스를 넣고 3분간 우립니다.",
+      "찻잎과 생강을 건져낸 뒤 레몬즙과 꿀을 넣고 저어 마십니다."
+    ],
+    tip: "레몬의 산미가 사과의 단향과 만나 자칫 밋밋할 수 있는 끝맛을 잡아줍니다."
+  },
+  {
+    id: "apple-cold-brew",
+    title: "냉침 애플티 아이스티",
+    base: "애플티",
+    derivedFrom: "애플티",
+    category: "cold",
+    method: "coldbrew",
+    moodTag: "깔끔한 냉침 · 맑은 사과향",
+    ings: [],
+    leafG: 4,
+    baseTotalMl: 300,
+    amounts: [
+      { name: "찬물 / 정수", val: 305, unit: "ml", role: "liquid" }
+    ],
+    temp: "냉수 (냉장 6~8시간)",
+    seconds: 10,
+    timeLabel: "6~8시간 냉침",
+    desc: "떫은맛 없이 사과 향만 맑고 깨끗하게 뽑아내는 애플티 냉침 레시피입니다.",
+    steps: [
+      "물병에 애플티 찻잎과 찬물을 넣고 가볍게 흔듭니다.",
+      "냉장고에서 6~8시간 우린 뒤 찻잎을 걸러 얼음 잔에 마십니다."
+    ],
+    tip: "가향 홍차는 열에 약한 향 성분이 많아 냉침으로 우리면 맑은 과일향이 훨씬 잘 살아납니다."
+  },
+  {
+    id: "uva-grapefruit-iced",
+    title: "실론 우바 자몽 아이스티",
+    base: "실론 우바",
+    derivedFrom: "실론 우바",
+    category: "cold",
+    method: "iced",
+    moodTag: "쌉싸름한 자몽 · 청량한 우바",
+    ings: ["자몽", "꿀"],
+    leafG: 4,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 150, unit: "ml", role: "liquid" },
+      { name: "급랭용 얼음", val: 115, unit: "g", role: "liquid" },
+      { name: "자몽청", val: 35, unit: "g", role: "fruit" },
+      { name: "꿀", val: 5, unit: "g", role: "sweet" }
+    ],
+    temp: "95°C 급랭",
+    seconds: 180,
+    desc: "우바의 상쾌한 떫은맛과 자몽청의 쌉싸름한 단맛이 어우러지는 여름 시그니처 아이스티입니다.",
+    steps: [
+      "95°C 물에 실론 우바를 3분간 진하게 우리고 꿀을 녹입니다.",
+      "얼음과 자몽청을 담은 잔에 한 번에 부어 급랭합니다."
+    ],
+    tip: "자몽의 쌉싸름함이 우바의 멘톨감과 만나 뒷맛이 매우 개운합니다."
+  },
+  {
+    id: "uva-peach-sparkling",
+    title: "실론 우바 피치 스파클링",
+    base: "실론 우바",
+    derivedFrom: "실론 우바",
+    category: "cold",
+    method: "iced",
+    moodTag: "달콤한 복숭아 · 시원한 탄산",
+    ings: ["복숭아", "탄산수"],
+    leafG: 4,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 130, unit: "ml", role: "liquid" },
+      { name: "차가운 탄산수", val: 140, unit: "ml", role: "liquid" },
+      { name: "복숭아청", val: 30, unit: "g", role: "fruit" }
+    ],
+    temp: "95°C + 냉탄산",
+    seconds: 180,
+    desc: "달콤한 복숭아청에 우바 홍차와 탄산수를 더해 깔끔하게 즐기는 스파클링 티입니다.",
+    steps: [
+      "95°C 물에 우바 찻잎을 3분간 진하게 우려 식힙니다.",
+      "복숭아청과 얼음을 채운 잔에 탄산수와 식힌 우바 홍차를 차례로 붓습니다."
+    ],
+    tip: "황도보다 백도 베이스의 복숭아청이 우바 향과 더 맑게 어우러집니다."
+  },
+  {
+    id: "pure-darj-lime-cooler",
+    title: "퓨어 다즐링 라임 쿨러",
+    base: "퓨어 다즐링",
+    derivedFrom: "퓨어 다즐링",
+    category: "cold",
+    method: "iced",
+    moodTag: "라임 청량감 · 화사한 꽃향",
+    ings: ["라임", "탄산수", "꿀"],
+    leafG: 4,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (90°C)", val: 125, unit: "ml", role: "liquid" },
+      { name: "차가운 탄산수", val: 125, unit: "ml", role: "liquid" },
+      { name: "라임즙", val: 8, unit: "ml", role: "fruit" },
+      { name: "꿀", val: 8, unit: "g", role: "sweet" }
+    ],
+    temp: "90°C + 냉탄산",
+    seconds: 150,
+    desc: "퓨어 다즐링의 청포도 같은 머스캣 향에 라임즙을 더해 모히또처럼 산뜻한 쿨러 티입니다.",
+    steps: [
+      "90°C 물에 퓨어 다즐링을 2분 30초간 우려 꿀을 녹여 식힙니다.",
+      "얼음 잔에 라임즙과 탄산수를 붓고 식힌 차를 얹어 가볍게 저어줍니다."
+    ],
+    tip: "라임 껍질을 살짝 얹으면 향이 훨씬 입체적으로 살아납니다."
+  },
+  {
+    id: "pure-darj-cream-milk",
+    title: "퓨어 다즐링 라이트 밀크티",
+    base: "퓨어 다즐링",
+    derivedFrom: "퓨어 다즐링",
+    category: "milk",
+    method: "hot",
+    moodTag: "우아한 꽃향 · 가벼운 밀크티",
+    ings: ["우유", "바닐라 시럽"],
+    leafG: 4.5,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (92°C)", val: 140, unit: "ml", role: "liquid" },
+      { name: "데운 우유", val: 110, unit: "ml", role: "liquid" },
+      { name: "바닐라 시럽", val: 10, unit: "ml", role: "sweet" }
+    ],
+    temp: "92°C + 우유 65°C",
+    seconds: 210,
+    desc: "아쌈 밀크티보다 가볍고 산뜻하게 즐기는 다즐링 밀크티입니다.",
+    steps: [
+      "92°C 물에 퓨어 다즐링을 3분 30초간 평소보다 넉넉히 우립니다.",
+      "우유를 평소보다 조금 적게 넣고 바닐라 시럽을 살짝 더해 균형을 맞춥니다."
+    ],
+    tip: "다즐링은 우유를 너무 많이 넣으면 향이 묻히므로 물 비율을 조금 더 높게 잡는 것이 좋습니다."
+  },
+  {
+    id: "fine-darj-apple-hot",
+    title: "파인 다즐링 애플 시나몬",
+    base: "파인 다즐링",
+    derivedFrom: "파인 다즐링",
+    category: "derived",
+    method: "hot",
+    moodTag: "은은한 사과향 · 포근한 티",
+    ings: ["사과", "시나몬"],
+    leafG: 3,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (92°C)", val: 235, unit: "ml", role: "liquid" },
+      { name: "사과청", val: 25, unit: "g", role: "fruit" },
+      { name: "시나몬 스틱", val: 2, unit: "g", role: "spice" }
+    ],
+    temp: "92°C",
+    seconds: 180,
+    desc: "파인 다즐링의 깔끔한 바디감에 사과청과 시나몬을 더한 과일 홍차입니다.",
+    steps: [
+      "92°C 물에 파인 다즐링과 시나몬 스틱을 넣고 3분간 우립니다.",
+      "사과청을 미리 담은 잔에 우린 차를 부어 잘 저어 마십니다."
+    ],
+    tip: "시나몬을 너무 오래 우리면 사과 향이 묻히므로 2g 정도로 가볍게 쓰세요."
+  },
+  {
+    id: "fine-darj-lemon-cold",
+    title: "파인 다즐링 레몬 민트 냉침",
+    base: "파인 다즐링",
+    derivedFrom: "파인 다즐링",
+    category: "cold",
+    method: "coldbrew",
+    moodTag: "맑은 냉침 · 상쾌한 민트",
+    ings: ["레몬", "민트"],
+    leafG: 4,
+    baseTotalMl: 300,
+    amounts: [
+      { name: "찬물 / 정수", val: 300, unit: "ml", role: "liquid" },
+      { name: "레몬즙", val: 8, unit: "ml", role: "fruit" },
+      { name: "생민트 잎", val: 2, unit: "g", role: "spice" }
+    ],
+    temp: "냉수 (냉장 6시간)",
+    seconds: 10,
+    timeLabel: "6시간 냉침",
+    desc: "냉침으로 맑게 우려낸 파인 다즐링에 레몬즙과 민트를 더한 무설탕 상쾌 티입니다.",
+    steps: [
+      "찬물에 파인 다즐링과 민트 잎을 넣고 냉장고에서 6시간 우립니다.",
+      "찻잎을 거른 뒤 레몬즙을 넣고 얼음 잔에 따라 마십니다."
+    ],
+    tip: "레몬즙은 마시기 직전에 넣어야 수색이 맑고 선명하게 변합니다."
+  },
+  {
+    id: "apple-vin-chaud",
+    title: "애플티 뱅쇼 스타일 핫티",
+    base: "애플티",
+    derivedFrom: "애플티",
+    category: "derived",
+    method: "hot",
+    moodTag: "논알코올 뱅쇼 · 스파이시 과일",
+    ings: ["베리", "오렌지", "시나몬"],
+    leafG: 4,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 235, unit: "ml", role: "liquid" },
+      { name: "베리청", val: 25, unit: "g", role: "fruit" },
+      { name: "오렌지 슬라이스", val: 20, unit: "g", role: "fruit" },
+      { name: "시나몬 스틱", val: 3, unit: "g", role: "spice" }
+    ],
+    temp: "95°C",
+    seconds: 210,
+    desc: "애플티와 베리청, 오렌지, 시나몬을 함께 우려 따뜻한 논알코올 뱅쇼처럼 즐기는 겨울 티입니다.",
+    steps: [
+      "티포트에 애플티, 오렌지 슬라이스, 시나몬 스틱을 넣고 95°C 물로 3분 30초 우립니다.",
+      "잔에 베리청을 담고 우린 차를 부어 잘 저어 따뜻하게 마십니다."
+    ],
+    tip: "정향이 있다면 1알만 추가해도 진짜 뱅쇼 같은 깊은 향이 납니다."
+  },
+  {
+    id: "apple-yuja-ade",
+    title: "애플 유자 스파클링 에이드",
+    base: "애플티",
+    derivedFrom: "애플티",
+    category: "cold",
+    method: "iced",
+    moodTag: "사과+유자 · 달콤상큼",
+    ings: ["유자청", "탄산수"],
+    leafG: 4,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 130, unit: "ml", role: "liquid" },
+      { name: "차가운 탄산수", val: 135, unit: "ml", role: "liquid" },
+      { name: "유자청", val: 30, unit: "g", role: "fruit" }
+    ],
+    temp: "95°C + 냉탄산",
+    seconds: 180,
+    desc: "달콤한 사과 홍차에 상큼한 유자청과 탄산수를 조합해 누구나 좋아할 맛의 에이드입니다.",
+    steps: [
+      "95°C 물에 애플티를 3분간 진하게 우려 식힙니다.",
+      "유자청과 얼음을 넣은 잔에 탄산수와 식힌 애플티를 붓고 저어 마십니다."
+    ],
+    tip: "유자청 건더기를 숟가락으로 떠먹는 재미도 있는 레시피입니다."
+  },
+  {
+    id: "earlgrey-lemon-fizz",
+    title: "얼그레이 레몬 스파클링",
+    base: "얼그레이",
+    derivedFrom: "얼그레이",
+    category: "cold",
+    method: "iced",
+    moodTag: "베르가못 · 상큼 탄산",
+    ings: ["레몬", "탄산수", "꿀"],
+    leafG: 4,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 120, unit: "ml", role: "liquid" },
+      { name: "차가운 탄산수", val: 130, unit: "ml", role: "liquid" },
+      { name: "레몬즙", val: 10, unit: "ml", role: "fruit" },
+      { name: "꿀", val: 10, unit: "g", role: "sweet" }
+    ],
+    temp: "95°C + 냉탄산",
+    seconds: 180,
+    desc: "얼그레이의 베르가못 시트러스 향을 레몬과 탄산으로 극대화한 청량한 티 에이드입니다.",
+    steps: [
+      "95°C 물에 얼그레이를 3분간 진하게 우리고 꿀을 녹여 식힙니다.",
+      "얼음 잔에 레몬즙과 탄산수를 붓고 차를 천천히 얹어 마십니다."
+    ],
+    tip: "레몬과 베르가못은 같은 시트러스 계열이라 실패 없는 궁합입니다."
+  },
+  {
+    id: "earlgrey-orange-hot",
+    title: "얼그레이 오렌지 허니 핫티",
+    base: "얼그레이",
+    derivedFrom: "얼그레이",
+    category: "derived",
+    method: "hot",
+    moodTag: "진한 시트러스 · 향긋한 온기",
+    ings: ["오렌지", "꿀"],
+    leafG: 3,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 250, unit: "ml", role: "liquid" },
+      { name: "오렌지 슬라이스", val: 25, unit: "g", role: "fruit" },
+      { name: "꿀", val: 8, unit: "g", role: "sweet" }
+    ],
+    temp: "95°C",
+    seconds: 180,
+    desc: "얼그레이에 생오렌지 슬라이스를 더해 더욱 풍성한 시트러스 아로마를 즐기는 핫티입니다.",
+    steps: [
+      "티포트에 얼그레이 찻잎과 오렌지 슬라이스를 넣고 95°C 물로 3분 우립니다.",
+      "잔에 따른 뒤 꿀을 소량 섞어 마십니다."
+    ],
+    tip: "오렌지 슬라이스는 껍질째 잘 씻어 얇게 썰어 쓰면 향이 좋습니다."
+  },
+  {
+    id: "keemun-condensed-milk",
+    title: "기문 연유 로얄 밀크티",
+    base: "기문",
+    derivedFrom: "기문",
+    category: "milk",
+    method: "hot",
+    moodTag: "깊은 와인향 · 진한 연유",
+    ings: ["우유", "연유"],
+    leafG: 6,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (98°C)", val: 110, unit: "ml", role: "liquid" },
+      { name: "데운 우유", val: 130, unit: "ml", role: "liquid" },
+      { name: "연유", val: 22, unit: "g", role: "sweet" }
+    ],
+    temp: "98°C + 우유 65°C",
+    seconds: 240,
+    desc: "기문 특유의 고혹적인 난초·와인향에 우유와 연유를 더해 묵직하고 고급스러운 밀크티입니다.",
+    steps: [
+      "98°C 물에 기문 찻잎을 4분간 진하게 우립니다.",
+      "데운 우유와 연유를 넣고 고루 저어 완성합니다."
+    ],
+    tip: "설탕 대신 연유를 쓰면 기문의 은은한 훈연·과일향이 훨씬 부드럽게 감싸집니다."
+  },
+  {
+    id: "keemun-ginger-hot",
+    title: "기문 생강 시나몬 티",
+    base: "기문",
+    derivedFrom: "기문",
+    category: "derived",
+    method: "hot",
+    moodTag: "깊은 바디 · 따뜻한 스파이스",
+    ings: ["생강", "시나몬", "꿀"],
+    leafG: 3,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 250, unit: "ml", role: "liquid" },
+      { name: "생강 슬라이스", val: 4, unit: "g", role: "spice" },
+      { name: "시나몬 스틱", val: 2, unit: "g", role: "spice" },
+      { name: "꿀", val: 10, unit: "g", role: "sweet" }
+    ],
+    temp: "95°C",
+    seconds: 180,
+    desc: "스모키한 여운이 있는 기문에 생강과 시나몬을 더해 깊이 있는 한 잔으로 즐기는 차입니다.",
+    steps: [
+      "95°C 물에 기문, 생강, 시나몬을 함께 넣고 3분간 우립니다.",
+      "건져낸 뒤 꿀을 녹여 따뜻하게 마십니다."
+    ],
+    tip: "스모키한 홍차와 생강·시나몬의 조합은 추운 저녁에 특히 잘 어울립니다."
+  },
+  {
+    id: "ladygrey-berry-iced",
+    title: "레이디 그레이 베리 아이스티",
+    base: "레이디 그레이",
+    derivedFrom: "레이디 그레이",
+    category: "cold",
+    method: "iced",
+    moodTag: "화사한 꽃·과일 · 루비 수색",
+    ings: ["베리"],
+    leafG: 4,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 150, unit: "ml", role: "liquid" },
+      { name: "급랭용 얼음", val: 115, unit: "g", role: "liquid" },
+      { name: "베리청", val: 30, unit: "g", role: "fruit" }
+    ],
+    temp: "95°C 급랭",
+    seconds: 180,
+    desc: "오렌지·수레국화 향의 레이디 그레이에 새콤달콤한 베리청을 더해 색감과 향이 모두 화사한 티입니다.",
+    steps: [
+      "95°C 물에 레이디 그레이를 3분간 진하게 우립니다.",
+      "베리청과 얼음을 담은 잔에 부어 급랭한 뒤 저어 마십니다."
+    ],
+    tip: "투명한 유리잔에 담으면 붉은 베리청과 홍차가 섞이는 그라데이션이 예쁩니다."
+  },
+  {
+    id: "assam-peach-iced",
+    title: "아쌈 진한 복숭아 아이스티",
+    base: "아쌈",
+    derivedFrom: "아쌈",
+    category: "cold",
+    method: "iced",
+    moodTag: "카페 아이스티 스타일 · 진한 맛",
+    ings: ["복숭아"],
+    leafG: 4.5,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "뜨거운 물 (98°C)", val: 155, unit: "ml", role: "liquid" },
+      { name: "급랭용 얼음", val: 115, unit: "g", role: "liquid" },
+      { name: "복숭아청", val: 30, unit: "g", role: "fruit" }
+    ],
+    temp: "98°C 급랭",
+    seconds: 180,
+    desc: "바디감이 진한 아쌈으로 우려내 카페에서 파는 고급 복숭아 아이스티처럼 풍미가 뚜렷한 티입니다.",
+    steps: [
+      "98°C 물에 아쌈 찻잎을 3분간 진하게 우립니다.",
+      "복숭아청과 얼음을 넣은 잔에 부어 급랭하고 잘 섞어 마십니다."
+    ],
+    tip: "아쌈의 묵직한 맛 덕분에 얼음이 녹아도 복숭아 아이스티 맛이 싱거워지지 않습니다."
+  },
+  {
+    id: "english-honey-vanilla-latte",
+    title: "브렉퍼스트 꿀바닐라 티라떼",
+    base: "잉글리시 브렉퍼스트",
+    derivedFrom: "잉글리시 브렉퍼스트",
+    category: "milk",
+    method: "hot",
+    moodTag: "꿀바닐라 · 부드러운 모닝 라떼",
+    ings: ["우유", "꿀", "바닐라 시럽"],
+    leafG: 5,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (98°C)", val: 115, unit: "ml", role: "liquid" },
+      { name: "데운 우유", val: 130, unit: "ml", role: "liquid" },
+      { name: "바닐라 시럽", val: 10, unit: "ml", role: "sweet" },
+      { name: "꿀", val: 6, unit: "g", role: "sweet" }
+    ],
+    temp: "98°C + 우유 65°C",
+    seconds: 210,
+    desc: "든든한 잉글리시 브렉퍼스트에 우유, 바닐라 시럽, 꿀을 더해 아침에 마시기 좋은 티라떼입니다.",
+    steps: [
+      "98°C 물에 잉글리시 브렉퍼스트를 3분 30초간 진하게 우립니다.",
+      "데운 우유와 바닐라 시럽, 꿀을 넣고 거품을 살짝 내어 마십니다."
+    ],
+    tip: "우유 거품을 내어 얹으면 카페 티라떼 같은 부드러운 질감을 즐길 수 있습니다."
+  },
+  {
+    id: "earlgrey-marmalade-hot",
+    title: "오렌지 마말레이드 얼그레이",
+    base: "얼그레이",
+    derivedFrom: "얼그레이",
+    category: "derived",
+    method: "hot",
+    moodTag: "마말레이드 잼 · 짙은 시트러스",
+    ings: ["오렌지", "잼"],
+    leafG: 3,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 245, unit: "ml", role: "liquid" },
+      { name: "오렌지 마말레이드 잼", val: 18, unit: "g", role: "sweet" }
+    ],
+    temp: "95°C",
+    seconds: 180,
+    desc: "얼그레이의 베르가못 향에 껍질 씹히는 오렌지 마말레이드 잼을 더한 향긋한 티입니다.",
+    steps: [
+      "95°C 물에 얼그레이 찻잎을 3분간 우립니다.",
+      "찻잔에 마말레이드 잼을 넣고 우린 차를 부어 잘 녹여 마십니다."
+    ],
+    tip: "유자잼이나 레몬 커드 잼으로 바꾸셔도 아주 잘 어울립니다."
+  },
+  {
+    id: "assam-berry-jam-milk",
+    title: "딸기잼 로얄 밀크티",
+    base: "아쌈",
+    derivedFrom: "아쌈",
+    category: "milk",
+    method: "hot",
+    moodTag: "딸기우유 감성 · 부드러운 밀크티",
+    ings: ["우유", "베리", "잼"],
+    leafG: 5,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (98°C)", val: 115, unit: "ml", role: "liquid" },
+      { name: "데운 우유", val: 135, unit: "ml", role: "liquid" },
+      { name: "딸기잼", val: 20, unit: "g", role: "sweet" }
+    ],
+    temp: "98°C + 우유 65°C",
+    seconds: 210,
+    desc: "진한 아쌈 밀크티에 딸기잼을 녹여 딸기라떼와 밀크티의 매력을 동시에 즐기는 레시피입니다.",
+    steps: [
+      "98°C 물에 아쌈 찻잎을 3분 30초간 진하게 우립니다.",
+      "데운 우유에 딸기잼을 잘 풀어 섞은 뒤 홍차를 부어 마십니다."
+    ],
+    tip: "과육이 굵은 수제 딸기잼을 쓰면 마지막에 떠먹는 재미도 있습니다."
+  },
+  {
+    id: "fine-darj-apricot-jam",
+    title: "복숭아·살구잼 파인 다즐링",
+    base: "파인 다즐링",
+    derivedFrom: "파인 다즐링",
+    category: "derived",
+    method: "hot",
+    moodTag: "과일잼 티 · 부드러운 단맛",
+    ings: ["복숭아", "잼"],
+    leafG: 3,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (92°C)", val: 245, unit: "ml", role: "liquid" },
+      { name: "복숭아잼 (또는 살구잼)", val: 18, unit: "g", role: "sweet" }
+    ],
+    temp: "92°C",
+    seconds: 180,
+    desc: "파인 다즐링의 섬세한 과일향에 복숭아·살구잼을 곁들여 달콤하고 편안하게 마시는 차입니다.",
+    steps: [
+      "92°C 물에 파인 다즐링을 3분간 우립니다.",
+      "잔에 잼을 1스푼 담고 따뜻한 홍차를 부어 천천히 저어 마십니다."
+    ],
+    tip: "파인 다즐링 특유의 은은한 꽃향이 살구/복숭아 잼과 겹쳐 향이 2배로 풍성해집니다."
+  },
+  {
+    id: "uva-berry-jam-hot",
+    title: "실론 우바 베리잼 핫티",
+    base: "실론 우바",
+    derivedFrom: "실론 우바",
+    category: "derived",
+    method: "hot",
+    moodTag: "멘톨+베리잼 · 깔끔한 달콤함",
+    ings: ["베리", "잼"],
+    leafG: 3,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 245, unit: "ml", role: "liquid" },
+      { name: "베리잼 (라즈베리/블루베리)", val: 18, unit: "g", role: "sweet" }
+    ],
+    temp: "95°C",
+    seconds: 180,
+    desc: "우바의 상쾌한 청량감이 베리잼의 진한 과일 단맛을 느끼하지 않게 잡아주는 핫티입니다.",
+    steps: [
+      "95°C 물에 실론 우바를 3분간 우립니다.",
+      "잔에 베리잼을 담고 우린 차를 부어 천천히 녹여 마십니다."
+    ],
+    tip: "블루베리나 라즈베리처럼 산미가 살짝 있는 잼이 우바와 가장 잘 맞습니다."
+  },
+  {
+    id: "uva-ginger-lime-fizz",
+    title: "실론 우바 진저 라임 피즈",
+    base: "실론 우바",
+    derivedFrom: "실론 우바",
+    category: "cold",
+    method: "iced",
+    moodTag: "진저에일 감성 · 알싸한 청량감",
+    ings: ["생강", "라임", "탄산수", "꿀"],
+    leafG: 4,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 130, unit: "ml", role: "liquid" },
+      { name: "차가운 탄산수", val: 145, unit: "ml", role: "liquid" },
+      { name: "라임즙", val: 10, unit: "ml", role: "fruit" },
+      { name: "생강 슬라이스", val: 4, unit: "g", role: "spice" },
+      { name: "꿀", val: 10, unit: "g", role: "sweet" }
+    ],
+    temp: "95°C + 냉탄산",
+    seconds: 180,
+    desc: "진저에일처럼 알싸한 생강과 라임, 탄산이 우바의 멘톨감과 폭발적인 청량감을 내는 티입니다.",
+    steps: [
+      "95°C 물에 우바와 생강을 넣고 3분간 진하게 우린 뒤 꿀을 녹여 식힙니다.",
+      "얼음 잔에 라임즙과 탄산수를 붓고 식힌 차를 부어 마십니다."
+    ],
+    tip: "식사 후 입가심이나 기름진 음식 뒤에 마시면 아주 개운합니다."
+  },
+  {
+    id: "uva-orange-milk",
+    title: "실론 우바 오렌지 밀크티",
+    base: "실론 우바",
+    derivedFrom: "실론 우바",
+    category: "milk",
+    method: "hot",
+    moodTag: "오렌지 필 · 산뜻한 밀크티",
+    ings: ["우유", "오렌지", "꿀"],
+    leafG: 5,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 115, unit: "ml", role: "liquid" },
+      { name: "데운 우유", val: 135, unit: "ml", role: "liquid" },
+      { name: "오렌지 겉껍질", val: 2, unit: "g", role: "spice" },
+      { name: "꿀", val: 10, unit: "g", role: "sweet" }
+    ],
+    temp: "95°C + 우유 65°C",
+    seconds: 210,
+    desc: "우바 밀크티에 오렌지 겉껍질의 향유만 살짝 입혀 고급 디저트 같은 여운을 주는 밀크티입니다.",
+    steps: [
+      "95°C 물에 우바 찻잎과 오렌지 겉껍질을 넣고 3분 30초간 진하게 우립니다.",
+      "데운 우유와 꿀을 넣고 잘 저어 마십니다."
+    ],
+    tip: "오렌지 과즙을 직접 넣으면 우유가 뭉칠 수 있으니 꼭 '겉껍질 향'만 쓰세요."
+  },
+  {
+    id: "pure-darj-honey-lemon-cold",
+    title: "퓨어 다즐링 꿀레몬 냉침",
+    base: "퓨어 다즐링",
+    derivedFrom: "퓨어 다즐링",
+    category: "cold",
+    method: "coldbrew",
+    moodTag: "맑은 냉침 · 부드러운 꿀레몬",
+    ings: ["레몬", "꿀"],
+    leafG: 4,
+    baseTotalMl: 300,
+    amounts: [
+      { name: "찬물 / 정수", val: 290, unit: "ml", role: "liquid" },
+      { name: "레몬즙", val: 10, unit: "ml", role: "fruit" },
+      { name: "꿀", val: 10, unit: "g", role: "sweet" }
+    ],
+    temp: "냉수 (냉장 6~8시간)",
+    seconds: 10,
+    timeLabel: "6~8시간 냉침",
+    desc: "냉침한 퓨어 다즐링에 꿀과 레몬즙을 더해 떫은맛 제로의 순수한 아이스티입니다.",
+    steps: [
+      "찬물에 퓨어 다즐링을 넣고 냉장고에서 6~8시간 우립니다.",
+      "찻잎을 거르고 꿀과 레몬즙을 잘 녹여 얼음과 함께 마십니다."
+    ],
+    tip: "찬물에 꿀이 잘 안 녹으면 소량의 따뜻한 물에 꿀만 먼저 풀어서 넣으세요."
+  },
+  {
+    id: "pure-darj-grapefruit-ade",
+    title: "퓨어 다즐링 자몽 티 에이드",
+    base: "퓨어 다즐링",
+    derivedFrom: "퓨어 다즐링",
+    category: "cold",
+    method: "iced",
+    moodTag: "자몽 산미 · 은은한 꽃향",
+    ings: ["자몽", "탄산수"],
+    leafG: 4,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "뜨거운 물 (90°C)", val: 130, unit: "ml", role: "liquid" },
+      { name: "차가운 탄산수", val: 135, unit: "ml", role: "liquid" },
+      { name: "자몽청", val: 30, unit: "g", role: "fruit" }
+    ],
+    temp: "90°C + 냉탄산",
+    seconds: 150,
+    desc: "섬세한 퓨어 다즐링과 자몽청, 탄산수가 만나 화사하고 쌉싸름하게 즐기는 티 에이드입니다.",
+    steps: [
+      "90°C 물에 퓨어 다즐링을 2분 30초간 우려 식힙니다.",
+      "자몽청과 얼음을 담은 잔에 탄산수와 차를 순서대로 부어 마십니다."
+    ],
+    tip: "레드 자몽청을 쓰면 연한 핑크빛이 돌아 색감도 예쁩니다."
+  },
+  {
+    id: "pure-darj-cardamom-hot",
+    title: "퓨어 다즐링 카다멈 릴렉스 티",
+    base: "퓨어 다즐링",
+    derivedFrom: "퓨어 다즐링",
+    category: "derived",
+    method: "hot",
+    moodTag: "이국적 허브 · 고요한 휴식",
+    ings: ["카다멈", "꿀"],
+    leafG: 3,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (90°C)", val: 255, unit: "ml", role: "liquid" },
+      { name: "그린 카다멈", val: 1, unit: "g", role: "spice" },
+      { name: "꿀", val: 6, unit: "g", role: "sweet" }
+    ],
+    temp: "90°C",
+    seconds: 180,
+    desc: "우유 없는 스트레이트 다즐링에 카다멈 1알의 유칼립투스 같은 상쾌함을 더한 힐링 티입니다.",
+    steps: [
+      "카다멈 꼬투리 1개를 손으로 살짝 눌러 터뜨립니다.",
+      "90°C 물에 퓨어 다즐링과 함께 3분간 우린 뒤 꿀을 소량 타서 마십니다."
+    ],
+    tip: "카다멈을 2알 이상 넣으면 다즐링 향을 덮을 수 있으니 딱 1알만 쓰세요."
+  },
+  {
+    id: "fine-darj-yuja-iced",
+    title: "파인 다즐링 유자 아이스티",
+    base: "파인 다즐링",
+    derivedFrom: "파인 다즐링",
+    category: "cold",
+    method: "iced",
+    moodTag: "유자 과즙 · 시원한 목넘김",
+    ings: ["유자청"],
+    leafG: 4,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "뜨거운 물 (92°C)", val: 155, unit: "ml", role: "liquid" },
+      { name: "급랭용 얼음", val: 115, unit: "g", role: "liquid" },
+      { name: "유자청", val: 30, unit: "g", role: "fruit" }
+    ],
+    temp: "92°C 급랭",
+    seconds: 180,
+    desc: "파인 다즐링의 깔끔한 단맛과 유자청의 진한 향이 어우러진 시원한 아이스티입니다.",
+    steps: [
+      "92°C 물에 파인 다즐링을 3분간 진하게 우립니다.",
+      "유자청과 얼음을 채운 잔에 부어 급랭해 저어 마십니다."
+    ],
+    tip: "시원하게 마시면 유자의 상큼함이 돋보이고 다즐링의 텁텁함은 전혀 남지 않습니다."
+  },
+  {
+    id: "fine-darj-royal-milk",
+    title: "파인 다즐링 로얄 밀크티",
+    base: "파인 다즐링",
+    derivedFrom: "파인 다즐링",
+    category: "milk",
+    method: "hot",
+    moodTag: "부드러운 바디 · 꽃향 밀크티",
+    ings: ["우유", "설탕"],
+    leafG: 5,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (94°C)", val: 120, unit: "ml", role: "liquid" },
+      { name: "데운 우유", val: 130, unit: "ml", role: "liquid" },
+      { name: "설탕", val: 8, unit: "g", role: "sweet" }
+    ],
+    temp: "94°C + 우유 65°C",
+    seconds: 210,
+    desc: "퓨어 다즐링보다 묵직한 파인 다즐링으로 만들어 우유와도 조화롭게 어우러지는 밀크티입니다.",
+    steps: [
+      "94°C 물에 파인 다즐링을 3분 30초간 진하게 우립니다.",
+      "데운 우유와 설탕을 넣고 부드럽게 섞어 마십니다."
+    ],
+    tip: "설탕 대신 꿀을 넣으면 다즐링의 꽃향이 한층 더 부드럽게 이어집니다."
+  },
+  {
+    id: "apple-earlgrey-blend",
+    title: "애플 얼그레이 시그니처 블렌드",
+    base: "애플티",
+    derivedFrom: "애플티",
+    category: "derived",
+    method: "hot",
+    moodTag: "사과+베르가못 · 2종 블렌딩",
+    ings: ["꿀"],
+    leafG: 3,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 255, unit: "ml", role: "liquid" },
+      { name: "꿀", val: 6, unit: "g", role: "sweet" }
+    ],
+    temp: "95°C",
+    seconds: 180,
+    desc: "애플티 찻잎(2g)과 얼그레이 찻잎(1g)을 2:1로 섞어 우려내는 상큼달콤한 하우스 블렌딩입니다.",
+    steps: [
+      "티포트에 애플티 2 : 얼그레이 1 비율로 찻잎을 섞어 담습니다.",
+      "95°C 물로 3분간 우려낸 뒤 기호에 따라 꿀을 살짝 곁들입니다."
+    ],
+    tip: "사과의 단향 뒤에 얼그레이의 베르가못 잔향이 남는 밸런스가 일품입니다."
+  },
+  {
+    id: "apple-cardamom-chai",
+    title: "애플 카다멈 스파이스 티",
+    base: "애플티",
+    derivedFrom: "애플티",
+    category: "derived",
+    method: "hot",
+    moodTag: "애플+스파이스 · 따뜻한 여운",
+    ings: ["카다멈", "시나몬", "꿀"],
+    leafG: 3.5,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 250, unit: "ml", role: "liquid" },
+      { name: "카다멈", val: 1, unit: "g", role: "spice" },
+      { name: "시나몬 스틱", val: 2, unit: "g", role: "spice" },
+      { name: "꿀", val: 10, unit: "g", role: "sweet" }
+    ],
+    temp: "95°C",
+    seconds: 210,
+    desc: "애플티에 카다멈과 시나몬을 함께 우려 우유 없이 가볍게 즐기는 프루츠 스파이스 티입니다.",
+    steps: [
+      "95°C 물에 애플티, 카다멈(1알), 시나몬을 넣고 3분 30초 우립니다.",
+      "거른 뒤 꿀을 녹여 따뜻하게 마십니다."
+    ],
+    tip: "취향에 따라 데운 우유를 30ml 정도만 살짝 얹어도 부드럽습니다."
+  },
+  {
+    id: "apple-berry-jam-hot",
+    title: "애플 라즈베리 잼 티",
+    base: "애플티",
+    derivedFrom: "애플티",
+    category: "derived",
+    method: "hot",
+    moodTag: "사과+라즈베리잼 · 디저트 티",
+    ings: ["베리", "잼"],
+    leafG: 3,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 245, unit: "ml", role: "liquid" },
+      { name: "라즈베리잼 (또는 딸기잼)", val: 18, unit: "g", role: "sweet" }
+    ],
+    temp: "95°C",
+    seconds: 180,
+    desc: "사과 가향 홍차에 새콤달콤한 라즈베리잼을 녹여 과일 타르트처럼 즐기는 티입니다.",
+    steps: [
+      "95°C 물에 애플티를 3분간 우립니다.",
+      "잔에 잼을 1스푼 넣고 홍차를 부어 잘 저어 마십니다."
+    ],
+    tip: "구움과자나 스콘과 함께 곁들이면 훌륭한 티타임 세트가 됩니다."
+  },
+  {
+    id: "earlgrey-grapefruit-fizz",
+    title: "얼그레이 자몽 스파클링",
+    base: "얼그레이",
+    derivedFrom: "얼그레이",
+    category: "cold",
+    method: "iced",
+    moodTag: "자몽+베르가못 · 화사한 에이드",
+    ings: ["자몽", "탄산수"],
+    leafG: 4,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 130, unit: "ml", role: "liquid" },
+      { name: "차가운 탄산수", val: 135, unit: "ml", role: "liquid" },
+      { name: "자몽청", val: 30, unit: "g", role: "fruit" }
+    ],
+    temp: "95°C + 냉탄산",
+    seconds: 180,
+    desc: "베르가못 향의 얼그레이와 쌉싸름한 자몽청이 만나 시트러스 풍미가 폭발하는 에이드입니다.",
+    steps: [
+      "95°C 물에 얼그레이를 3분간 진하게 우려 식힙니다.",
+      "자몽청과 얼음이 든 잔에 탄산수와 식힌 차를 부어 완성합니다."
+    ],
+    tip: "얼그레이와 자몽은 카페 티 에이드 메뉴 중 가장 인기 높은 실패 없는 조합입니다."
+  },
+  {
+    id: "ceylon-tropical-iced",
+    title: "실론 오렌지 피치 아이스티",
+    base: "실론",
+    derivedFrom: "실론",
+    category: "cold",
+    method: "iced",
+    moodTag: "오렌지+복숭아 · 트로피컬 티",
+    ings: ["오렌지", "복숭아"],
+    leafG: 4,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 150, unit: "ml", role: "liquid" },
+      { name: "급랭용 얼음", val: 115, unit: "g", role: "liquid" },
+      { name: "복숭아청", val: 25, unit: "g", role: "fruit" },
+      { name: "오렌지 슬라이스", val: 20, unit: "g", role: "fruit" }
+    ],
+    temp: "95°C 급랭",
+    seconds: 180,
+    desc: "복숭아청의 달콤함과 오렌지 슬라이스의 상큼함을 동시에 담은 화사한 아이스티입니다.",
+    steps: [
+      "95°C 물에 실론 찻잎을 3분간 진하게 우립니다.",
+      "복숭아청, 오렌지 슬라이스, 얼음을 채운 잔에 한 번에 부어 급랭합니다."
+    ],
+    tip: "오렌지가 복숭아의 단맛을 잡아주어 끝까지 질리지 않습니다."
+  },
+  {
+    id: "assam-ginger-condensed-chai",
+    title: "아쌈 진저 연유 밀크티",
+    base: "아쌈",
+    derivedFrom: "아쌈",
+    category: "milk",
+    method: "milkbrew",
+    moodTag: "생강 알싸함 · 진한 연유",
+    ings: ["우유", "연유", "생강"],
+    leafG: 6,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "물 (냄비 끓임)", val: 125, unit: "ml", role: "liquid" },
+      { name: "우유 (냄비 끓임)", val: 125, unit: "ml", role: "liquid" },
+      { name: "생강 슬라이스", val: 5, unit: "g", role: "spice" },
+      { name: "연유", val: 22, unit: "g", role: "sweet" }
+    ],
+    temp: "냄비 끓임 (약불)",
+    seconds: 240,
+    desc: "냄비에 우유와 생강을 같이 끓여 몸이 따뜻해지는 진한 진저 연유 밀크티입니다.",
+    steps: [
+      "냄비에 물과 생강을 넣고 끓인 뒤 아쌈 찻잎을 넣어 2분간 우립니다.",
+      "우유를 붓고 가장자리가 보글거릴 때까지 데운 뒤 체에 걸러 연유를 섞습니다."
+    ],
+    tip: "생강을 채 썰어 넣으면 훨씬 알싸한 진저 차이를 즐길 수 있습니다."
+  },
+  {
+    id: "keemun-honey-lemon",
+    title: "기문 허니 레몬 블랙티",
+    base: "기문",
+    derivedFrom: "기문",
+    category: "derived",
+    method: "hot",
+    moodTag: "부드러운 꿀 · 상큼한 레몬",
+    ings: ["레몬", "꿀"],
+    leafG: 3,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 245, unit: "ml", role: "liquid" },
+      { name: "레몬즙", val: 6, unit: "ml", role: "fruit" },
+      { name: "꿀", val: 10, unit: "g", role: "sweet" }
+    ],
+    temp: "95°C",
+    seconds: 180,
+    desc: "기문 홍차의 둥글둥글한 바디감에 레몬과 꿀을 곁들여 편안하게 마시는 데일리 티입니다.",
+    steps: [
+      "95°C 물에 기문 찻잎을 3분간 우립니다.",
+      "한 김 식힌 뒤 레몬즙과 꿀을 넣어 잘 저어 마십니다."
+    ],
+    tip: "기문의 은은한 훈연향과 꿀의 조합이 매우 부드럽습니다."
+  },
+  {
+    id: "coldbrew-first-flush-darjeeling",
+    title: "퍼스트플러쉬 다즐링 냉침",
+    base: "퓨어 다즐링",
+    derivedFrom: "퓨어 다즐링",
+    category: "cold",
+    method: "coldbrew",
+    moodTag: "은은한 꽃향 · 맑은 냉침",
+    ings: [],
+    leafG: 5,
+    baseTotalMl: 500,
+    amounts: [
+      { name: "찬물 / 정수", val: 508, unit: "ml", role: "liquid" }
+    ],
+    temp: "냉수 (냉장 8시간)",
+    seconds: 10,
+    timeLabel: "8시간 냉침",
+    desc: "첫 수확 퍼스트플러쉬 다즐링의 섬세한 꽃향을 열 없이 천천히 끌어올린 맑은 콜드브루 티입니다.",
+    steps: [
+      "유리병에 찬물과 퓨어 다즐링 찻잎을 넣습니다.",
+      "냉장고에서 8시간(또는 밤새) 천천히 우립니다.",
+      "찻잎을 거르고 얼음 잔에 가볍게 부어 마십니다."
+    ],
+    tip: "퍼스트플러쉬는 잎이 여려서 냉침 시간이 길어도 떫지 않고 향이 아주 곱게 살아납니다."
+  },
+  {
+    id: "coldbrew-earl-grey-soda",
+    title: "얼그레이 사이다 냉침",
+    base: "얼그레이",
+    derivedFrom: "얼그레이",
+    category: "cold",
+    method: "coldbrew",
+    moodTag: "톡 쏘는 사이다 · 베르가못 냉침",
+    ings: ["탄산수"],
+    leafG: 4.5,
+    baseTotalMl: 400,
+    amounts: [
+      { name: "찬물 / 정수", val: 206, unit: "ml", role: "liquid" },
+      { name: "사이다 (또는 탄산수)", val: 200, unit: "ml", role: "liquid" }
+    ],
+    temp: "냉수 (냉장 6~8시간)",
+    seconds: 10,
+    timeLabel: "6~8시간 냉침",
+    desc: "베르가못 향이 깃든 얼그레이를 냉침한 뒤 사이다로 채워 넣어 청량감이 톡 터지는 여름 티입니다.",
+    steps: [
+      "찬물에 얼그레이 찻잎을 넣고 냉장고에서 6~8시간 냉침합니다.",
+      "찻잎을 걸러 차게 보관합니다.",
+      "얼음 잔에 사이다를 먼저 붓고 냉침한 얼그레이를 천천히 부어 완성합니다."
+    ],
+    tip: "사이다는 마시기 직전에 부어야 탄산이 끝까지 살아 있습니다."
+  },
+  {
+    id: "coldbrew-earl-grey-sparkling",
+    title: "얼그레이 탄산수 냉침",
+    base: "얼그레이",
+    derivedFrom: "얼그레이",
+    category: "cold",
+    method: "coldbrew",
+    moodTag: "무설탕 청량 · 탄산 냉침",
+    ings: ["탄산수", "레몬"],
+    leafG: 4,
+    baseTotalMl: 350,
+    amounts: [
+      { name: "찬물 / 정수", val: 205, unit: "ml", role: "liquid" },
+      { name: "차가운 탄산수", val: 145, unit: "ml", role: "liquid" },
+      { name: "레몬즙", val: 5, unit: "ml", role: "fruit" }
+    ],
+    temp: "냉수 (냉장 6~8시간)",
+    seconds: 10,
+    timeLabel: "6~8시간 냉침",
+    desc: "냉침 얼그레이에 차가운 탄산수와 레몬즙만 더한, 설탕 없이도 시원하고 향긋한 스파클링 티입니다.",
+    steps: [
+      "찬물에 얼그레이 찻잎을 넣고 냉장고에서 6~8시간 우립니다.",
+      "찻잎을 걸러 레몬즙을 섞고 차갑게 둡니다.",
+      "잔에 얼음을 채우고 냉침 티를 부은 뒤 탄산수를 마지막에 천천히 붓습니다."
+    ],
+    tip: "얼그레이의 베르가못 향은 차가울수록 더 깨끗하게 느껴집니다."
+  },
+  {
+    id: "coldbrew-apple-cinnamon",
+    title: "애플티 시나몬 냉침",
+    base: "애플티",
+    derivedFrom: "애플티",
+    category: "cold",
+    method: "coldbrew",
+    moodTag: "향긋한 사과 · 부드러운 시나몬",
+    ings: ["사과", "시나몬"],
+    leafG: 4,
+    baseTotalMl: 500,
+    amounts: [
+      { name: "찬물 / 정수", val: 505, unit: "ml", role: "liquid" },
+      { name: "얇게 썬 생사과", val: 30, unit: "g", role: "fruit" },
+      { name: "시나몬 스틱", val: 3, unit: "g", role: "spice" }
+    ],
+    temp: "냉수 (냉장 6~8시간)",
+    seconds: 10,
+    timeLabel: "6~8시간 냉침",
+    desc: "애플티의 달콤한 사과향에 시나몬 스틱을 함께 담가 두어 은은하게 향긋한 냉침 티입니다.",
+    steps: [
+      "찬물에 애플티 찻잎, 얇게 썬 사과, 시나몬 스틱을 넣습니다.",
+      "냉장고에서 6~8시간 우립니다.",
+      "찻잎과 시나몬을 건지고 얼음 잔에 따라 마십니다."
+    ],
+    tip: "생사과를 함께 넣으면 인공적인 향 없이도 자연스러운 사과 향이 더해집니다."
+  },
+  {
+    id: "coldbrew-uva-milk",
+    title: "실론 우바 우유 냉침",
+    base: "실론 우바",
+    derivedFrom: "실론 우바",
+    category: "cold",
+    method: "coldbrew",
+    moodTag: "부드러운 우유 · 멘톨 우바",
+    ings: ["우유"],
+    leafG: 5,
+    baseTotalMl: 400,
+    amounts: [
+      { name: "찬물 / 정수", val: 205, unit: "ml", role: "liquid" },
+      { name: "차가운 우유", val: 200, unit: "ml", role: "liquid" }
+    ],
+    temp: "냉수 (냉장 8시간) + 우유",
+    seconds: 10,
+    timeLabel: "8시간 냉침",
+    desc: "실론 우바를 찬물에 밤새 냉침해 떫은맛 없이 우려낸 뒤 차가운 우유를 섞은 부드러운 콜드브루 밀크티입니다.",
+    steps: [
+      "찬물에 실론 우바 찻잎을 넣고 냉장고에서 8시간 냉침합니다.",
+      "찻잎을 거르고 차가운 우유를 섞습니다.",
+      "얼음을 넣은 잔에 따라 마십니다."
+    ],
+    tip: "우바 특유의 시원한 멘톨 향이 차가운 우유와 만나 더욱 깔끔하게 느껴집니다."
+  },
+  {
+    id: "coldbrew-peach",
+    title: "복숭아 냉침 아이스티",
+    base: "실론",
+    derivedFrom: "실론",
+    category: "cold",
+    method: "coldbrew",
+    moodTag: "달콤한 복숭아 · 맑은 냉침",
+    ings: ["복숭아"],
+    leafG: 4,
+    baseTotalMl: 350,
+    amounts: [
+      { name: "찬물 / 정수", val: 335, unit: "ml", role: "liquid" },
+      { name: "복숭아청", val: 30, unit: "g", role: "fruit" }
+    ],
+    temp: "냉수 (냉장 6~8시간)",
+    seconds: 10,
+    timeLabel: "6~8시간 냉침",
+    desc: "냉침한 실론 홍차에 복숭아청을 더해 향긋하고 달콤하게 즐기는 콜드브루 아이스티입니다.",
+    steps: [
+      "찬물에 실론 찻잎을 넣고 냉장고에서 6~8시간 우립니다.",
+      "찻잎을 거르고 복숭아청을 잘 녹입니다.",
+      "얼음을 채운 잔에 부어 마십니다."
+    ],
+    tip: "냉침은 떫은맛이 거의 없어 복숭아청의 달콤함이 훨씬 선명하게 느껴집니다."
+  },
+  {
+    id: "coldbrew-yuja",
+    title: "레이디 그레이 유자 냉침",
+    base: "레이디 그레이",
+    derivedFrom: "레이디 그레이",
+    category: "cold",
+    method: "coldbrew",
+    moodTag: "시트러스 향 · 유자 꿀 냉침",
+    ings: ["유자청"],
+    leafG: 4,
+    baseTotalMl: 350,
+    amounts: [
+      { name: "찬물 / 정수", val: 335, unit: "ml", role: "liquid" },
+      { name: "유자청", val: 30, unit: "g", role: "fruit" }
+    ],
+    temp: "냉수 (냉장 6~8시간)",
+    seconds: 10,
+    timeLabel: "6~8시간 냉침",
+    desc: "시트러스 향이 풍부한 레이디 그레이를 냉침한 뒤 유자청으로 상큼함을 더한 향긋한 아이스티입니다.",
+    steps: [
+      "찬물에 레이디 그레이 찻잎을 넣고 냉장고에서 6~8시간 우립니다.",
+      "찻잎을 거르고 유자청을 잘 풀어 줍니다.",
+      "얼음을 넣은 잔에 따라 마십니다."
+    ],
+    tip: "유자청의 껍질을 조금 함께 넣으면 시트러스 향이 더 진해집니다."
+  },
+  {
+    id: "coldbrew-green-grape",
+    title: "청포도 냉침 아이스티",
+    base: "퓨어 다즐링",
+    derivedFrom: "퓨어 다즐링",
+    category: "cold",
+    method: "coldbrew",
+    moodTag: "청량한 청포도 · 꽃향 냉침",
+    ings: ["청포도"],
+    leafG: 4,
+    baseTotalMl: 350,
+    amounts: [
+      { name: "찬물 / 정수", val: 340, unit: "ml", role: "liquid" },
+      { name: "청포도청 (또는 과육)", val: 35, unit: "g", role: "fruit" }
+    ],
+    temp: "냉수 (냉장 6~8시간)",
+    seconds: 10,
+    timeLabel: "6~8시간 냉침",
+    desc: "퓨어 다즐링의 은은한 꽃향과 청포도의 싱그러운 단맛을 열 없이 담아낸 냉침 티입니다.",
+    steps: [
+      "찬물에 퓨어 다즐링 찻잎을 넣고 냉장고에서 6~8시간 우립니다.",
+      "찻잎을 거르고 청포도청을 잘 녹입니다.",
+      "얼음 잔에 부어 청포도 과육을 올려 마십니다."
+    ],
+    tip: "청포도는 단맛이 은은하니 꿀을 조금 더해도 좋습니다."
+  },
+  {
+    id: "coldbrew-hibiscus",
+    title: "히비스커스 블렌딩 냉침",
+    base: "잉글리시 브렉퍼스트",
+    derivedFrom: "잉글리시 브렉퍼스트",
+    category: "cold",
+    method: "coldbrew",
+    moodTag: "루비빛 히비스커스 · 상큼 냉침",
+    ings: ["히비스커스", "꿀"],
+    leafG: 4,
+    baseTotalMl: 350,
+    amounts: [
+      { name: "찬물 / 정수", val: 348, unit: "ml", role: "liquid" },
+      { name: "말린 히비스커스", val: 3, unit: "g", role: "spice" },
+      { name: "꿀", val: 10, unit: "g", role: "sweet" }
+    ],
+    temp: "냉수 (냉장 6~8시간)",
+    seconds: 10,
+    timeLabel: "6~8시간 냉침",
+    desc: "잉글리시 브렉퍼스트의 진한 바디에 히비스커스의 새콤한 루비빛을 블렌딩한 냉침 티입니다.",
+    steps: [
+      "찬물에 잉글리시 브렉퍼스트 찻잎과 말린 히비스커스를 넣습니다.",
+      "냉장고에서 6~8시간 우립니다.",
+      "찻잎과 꽃잎을 거른 뒤 꿀을 섞어 얼음 잔에 마십니다."
+    ],
+    tip: "히비스커스는 새콤한 맛이 있어 꿀을 조금 넣으면 밸런스가 좋아집니다."
+  },
+  {
+    id: "coldbrew-assam-grapefruit",
+    title: "아쌈 자몽 꿀 냉침",
+    base: "아쌈",
+    derivedFrom: "아쌈",
+    category: "cold",
+    method: "coldbrew",
+    moodTag: "진한 몰트 · 자몽 꿀 냉침",
+    ings: ["자몽", "꿀"],
+    leafG: 5,
+    baseTotalMl: 500,
+    amounts: [
+      { name: "찬물 / 정수", val: 478, unit: "ml", role: "liquid" },
+      { name: "자몽청", val: 30, unit: "g", role: "fruit" },
+      { name: "꿀", val: 10, unit: "g", role: "sweet" }
+    ],
+    temp: "냉수 (냉장 8시간)",
+    seconds: 10,
+    timeLabel: "8시간 냉침",
+    desc: "아쌈의 묵직한 몰트 풍미를 냉침으로 부드럽게 우려낸 뒤 자몽청과 꿀로 상큼하게 마무리한 티입니다.",
+    steps: [
+      "찬물에 아쌈 찻잎을 넣고 냉장고에서 8시간 우립니다.",
+      "찻잎을 거르고 자몽청과 꿀을 잘 녹입니다.",
+      "얼음 잔에 부어 마십니다."
+    ],
+    tip: "아쌈은 다른 홍차보다 냉침 시간을 조금 길게 잡아야 몰트 향이 충분히 우러납니다."
+  },
+  {
+    id: "masala-chai-stovetop",
+    title: "우유 듬뿍 마살라 차이 끓이기",
+    base: "아쌈",
+    derivedFrom: "아쌈",
+    category: "milk",
+    method: "milkbrew",
+    moodTag: "진한 우유 · 향신료 가득 차이",
+    ings: [
+      "우유",
+      "시나몬",
+      "생강",
+      "카다멈",
+      "꿀"
+    ],
+    leafG: 7,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "물 (냄비 끓임)", val: 80, unit: "ml", role: "liquid" },
+      { name: "우유 (냄비 끓임)", val: 210, unit: "ml", role: "liquid" },
+      { name: "편 썬 생강", val: 5, unit: "g", role: "spice" },
+      { name: "시나몬·카다멈", val: 2, unit: "g", role: "spice" },
+      { name: "꿀", val: 15, unit: "g", role: "sweet" }
+    ],
+    temp: "냄비 끓임",
+    seconds: 240,
+    desc: "물을 줄이고 우유를 듬뿍 넣어 냄비에서 끓여 내는 진하고 향신료 가득한 마살라 차이입니다.",
+    steps: [
+      "냄비에 물과 생강, 시나몬, 카다멈을 넣고 2분간 먼저 끓입니다.",
+      "아쌈 찻잎을 넣고 2분간 진하게 우립니다.",
+      "우유와 꿀을 넣고 약불에서 가장자리가 보글거릴 때까지 끓인 뒤 거릅니다."
+    ],
+    tip: "우유가 끓어 넘치지 않도록 약불에서 저어가며 데우세요."
+  },
+  {
+    id: "microwave-masala-chai",
+    title: "전자레인지 간편 마살라 차이",
+    base: "아쌈",
+    derivedFrom: "아쌈",
+    category: "milk",
+    method: "milkbrew",
+    moodTag: "5분 완성 · 간편 스파이스 밀크티",
+    ings: [
+      "우유",
+      "시나몬",
+      "생강",
+      "카다멈",
+      "설탕"
+    ],
+    leafG: 6,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "우림용 물", val: 60, unit: "ml", role: "liquid" },
+      { name: "우유", val: 200, unit: "ml", role: "liquid" },
+      { name: "생강 슬라이스", val: 3, unit: "g", role: "spice" },
+      { name: "시나몬·카다멈", val: 2, unit: "g", role: "spice" },
+      { name: "설탕", val: 10, unit: "g", role: "sweet" }
+    ],
+    temp: "전자레인지",
+    seconds: 180,
+    desc: "내열 머그컵 하나로 전자레인지에서 간편하게 끓여 마시는 마살라 차이입니다.",
+    steps: [
+      "내열 머그컵에 물, 아쌈 찻잎, 생강, 시나몬, 카다멈을 넣고 전자레인지에서 1분 돌립니다.",
+      "우유와 설탕을 넣고 다시 1분 30초~2분 돌립니다.",
+      "찻잎과 향신료를 체로 걸러 따뜻하게 마십니다."
+    ],
+    tip: "전자레인지에서 두 번에 나눠 돌리면 향신료 향이 고르게 우러납니다."
+  },
+  {
+    id: "caramel-cinnamon-milktea",
+    title: "카라멜 시나몬 밀크티",
+    base: "아쌈",
+    derivedFrom: "아쌈",
+    category: "milk",
+    method: "milkbrew",
+    moodTag: "달콤한 카라멜 · 따뜻한 시나몬",
+    ings: [
+      "우유",
+      "시나몬",
+      "카라멜 시럽"
+    ],
+    leafG: 6,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "우림용 물", val: 100, unit: "ml", role: "liquid" },
+      { name: "우유 (냄비 끓임)", val: 190, unit: "ml", role: "liquid" },
+      { name: "시나몬 스틱", val: 3, unit: "g", role: "spice" },
+      { name: "카라멜 시럽 (또는 바닐라 시럽)", val: 15, unit: "ml", role: "sweet" }
+    ],
+    temp: "냄비 끓임",
+    seconds: 240,
+    desc: "냄비에 우린 아쌈 밀크티에 카라멜 시럽과 시나몬을 더해 달콤하고 따뜻한 디저트 티입니다.",
+    steps: [
+      "냄비에 물과 시나몬 스틱을 넣고 끓여 향을 냅니다.",
+      "아쌈 찻잎을 넣고 2분간 우린 뒤 우유를 부어 가장자리가 보글거릴 때까지 데웁니다.",
+      "체에 걸러 카라멜 시럽을 녹여 마십니다."
+    ],
+    tip: "카라멜 시럽이 없으면 바닐라 시럽이나 꿀 15g으로 대신할 수 있습니다."
+  },
+  {
+    id: "fine-darj-milkbrew",
+    title: "파인 다즐링 우유 끓임 밀크티",
+    base: "파인 다즐링",
+    derivedFrom: "파인 다즐링",
+    category: "milk",
+    method: "milkbrew",
+    moodTag: "꽃향 우유 · 부드러운 끓임",
+    ings: [
+      "우유",
+      "꿀"
+    ],
+    leafG: 5,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "우림용 물", val: 70, unit: "ml", role: "liquid" },
+      { name: "우유 (냄비 끓임)", val: 220, unit: "ml", role: "liquid" },
+      { name: "꿀", val: 12, unit: "g", role: "sweet" }
+    ],
+    temp: "냄비 끓임 (약불)",
+    seconds: 210,
+    desc: "파인 다즐링의 화사한 꽃향을 우유와 함께 냄비에서 부드럽게 끓여 낸 향긋한 밀크티입니다.",
+    steps: [
+      "작은 냄비에 물을 끓이고 파인 다즐링 찻잎을 넣어 1분 30초간 우립니다.",
+      "우유를 붓고 약불에서 가장자리가 보글거릴 때까지 데웁니다.",
+      "불을 끄고 1분 뜸 들인 뒤 거름망으로 걸러 꿀을 녹입니다."
+    ],
+    tip: "다즐링은 향이 섬세하므로 팔팔 끓이지 말고 약불에서만 데우는 것이 좋습니다."
+  },
+  {
+    id: "earlgrey-marmalade-milkbrew",
+    title: "오렌지 마말레이드 밀크티 끓이기",
+    base: "얼그레이",
+    derivedFrom: "얼그레이",
+    category: "milk",
+    method: "milkbrew",
+    moodTag: "상큼한 오렌지 잼 · 진한 밀크티",
+    ings: [
+      "우유",
+      "오렌지",
+      "잼"
+    ],
+    leafG: 6,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "우림용 물", val: 100, unit: "ml", role: "liquid" },
+      { name: "우유 (냄비 끓임)", val: 190, unit: "ml", role: "liquid" },
+      { name: "오렌지 마말레이드 잼", val: 20, unit: "g", role: "sweet" }
+    ],
+    temp: "냄비 끓임",
+    seconds: 240,
+    desc: "쌉싸름한 오렌지 마말레이드 잼을 얼그레이 밀크티에 녹여 넣어 상큼하고 진한 밀크티입니다.",
+    steps: [
+      "냄비에 물을 끓이고 얼그레이 찻잎을 넣어 2분간 우립니다.",
+      "우유와 오렌지 마말레이드 잼을 넣고 약불에서 가장자리가 보글거릴 때까지 데웁니다.",
+      "체에 걸러 잼의 오렌지 껍질과 찻잎을 건져냅니다."
+    ],
+    tip: "잼을 먼저 우유에 풀어 넣으면 바닥에 눌어붙지 않습니다."
+  },
+  {
+    id: "vanilla-london-fog",
+    title: "바닐라 런던포그 라떼",
+    base: "얼그레이",
+    derivedFrom: "얼그레이",
+    category: "derived",
+    method: "hot",
+    moodTag: "진한 바닐라 · 크리미 라떼",
+    ings: [
+      "우유",
+      "바닐라 시럽"
+    ],
+    leafG: 5,
+    baseTotalMl: 300,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 110, unit: "ml", role: "liquid" },
+      { name: "데운 우유 (65°C)", val: 180, unit: "ml", role: "liquid" },
+      { name: "바닐라 시럽", val: 20, unit: "ml", role: "sweet" }
+    ],
+    temp: "95°C + 우유 65°C",
+    seconds: 240,
+    desc: "우유를 듬뿍 넣고 바닐라 시럽을 넉넉히 더해 카페 라떼처럼 진하고 달콤한 런던 포그입니다.",
+    steps: [
+      "95°C 물에 얼그레이 찻잎을 4분간 진하게 우립니다.",
+      "우유를 65°C로 데워 부드러운 거품을 냅니다.",
+      "우린 차에 바닐라 시럽을 녹이고 데운 우유를 부어 완성합니다."
+    ],
+    tip: "바닐라 시럽 대신 바닐라 시럽 10ml + 꿀 8g으로 줄여도 달콤함이 충분합니다."
+  },
+  {
+    id: "yuja-ginger-hot",
+    title: "유자 생강 핫티",
+    base: "실론 우바",
+    derivedFrom: "실론 우바",
+    category: "derived",
+    method: "hot",
+    moodTag: "상큼한 유자 · 알싸한 생강",
+    ings: [
+      "유자청",
+      "생강",
+      "꿀"
+    ],
+    leafG: 3,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 235, unit: "ml", role: "liquid" },
+      { name: "유자청", val: 30, unit: "g", role: "fruit" },
+      { name: "생강 슬라이스", val: 5, unit: "g", role: "spice" },
+      { name: "꿀", val: 8, unit: "g", role: "sweet" }
+    ],
+    temp: "95°C",
+    seconds: 180,
+    desc: "유자청의 상큼함과 생강의 알싸함이 어우러져 몸을 데워 주는 겨울 핫티입니다.",
+    steps: [
+      "95°C 물에 실론 우바 찻잎과 생강 슬라이스를 넣어 3분간 우립니다.",
+      "찻잎과 생강을 거르고 유자청과 꿀을 녹입니다.",
+      "잘 저어 유자 껍질을 머금은 채 따뜻하게 마십니다."
+    ],
+    tip: "생강을 채 썰어 넣으면 더 진한 향과 알싸함이 우러납니다."
+  },
+  {
+    id: "apple-crumble-hot",
+    title: "사과 크럼블 핫티",
+    base: "애플티",
+    derivedFrom: "애플티",
+    category: "derived",
+    method: "hot",
+    moodTag: "구운 사과 · 시나몬 크럼블",
+    ings: [
+      "사과",
+      "시나몬",
+      "꿀"
+    ],
+    leafG: 3.5,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 250, unit: "ml", role: "liquid" },
+      { name: "얇게 썬 생사과", val: 30, unit: "g", role: "fruit" },
+      { name: "시나몬 스틱", val: 3, unit: "g", role: "spice" },
+      { name: "꿀", val: 12, unit: "g", role: "sweet" }
+    ],
+    temp: "95°C",
+    seconds: 210,
+    desc: "오븐에 구운 사과 크럼블을 떠올리게 하는 달콤하고 포근한 향의 애플티입니다.",
+    steps: [
+      "95°C 물에 애플티 찻잎과 시나몬 스틱을 넣어 3분간 우립니다.",
+      "얇게 썬 사과를 넣고 30초 더 우려 사과 향을 더합니다.",
+      "찻잎과 시나몬을 건지고 꿀을 녹여 마십니다."
+    ],
+    tip: "사과를 살짝 구워 넣으면 크럼블 디저트 같은 단향이 훨씬 풍부해집니다."
+  },
+  {
+    id: "grapefruit-honey-black",
+    title: "자몽 허니 블랙티",
+    base: "잉글리시 브렉퍼스트",
+    derivedFrom: "잉글리시 브렉퍼스트",
+    category: "derived",
+    method: "hot",
+    moodTag: "쌉싸름한 자몽 · 달콤한 꿀",
+    ings: [
+      "자몽",
+      "꿀"
+    ],
+    leafG: 3.5,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (98°C)", val: 235, unit: "ml", role: "liquid" },
+      { name: "자몽 과육/청", val: 35, unit: "g", role: "fruit" },
+      { name: "꿀", val: 12, unit: "g", role: "sweet" }
+    ],
+    temp: "98°C",
+    seconds: 180,
+    desc: "진한 잉글리시 브렉퍼스트에 자몽의 쌉싸름한 상큼함과 꿀의 달콤함을 더한 핫티입니다.",
+    steps: [
+      "98°C 물에 잉글리시 브렉퍼스트 찻잎을 3분간 우립니다.",
+      "자몽 과육(또는 청)과 꿀을 넣고 잘 녹입니다.",
+      "찻잎을 거르고 자몽 과육을 곁들여 마십니다."
+    ],
+    tip: "자몽 껍질을 조금 넣으면 쓴맛과 향이 더 또렷해집니다."
+  },
+  {
+    id: "pure-darj-lemon-honey-hot",
+    title: "퓨어 다즐링 레몬 허니 핫티",
+    base: "퓨어 다즐링",
+    derivedFrom: "퓨어 다즐링",
+    category: "derived",
+    method: "hot",
+    moodTag: "꽃향 · 상큼한 레몬 꿀",
+    ings: [
+      "레몬",
+      "꿀"
+    ],
+    leafG: 3,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (87°C)", val: 245, unit: "ml", role: "liquid" },
+      { name: "레몬즙", val: 6, unit: "ml", role: "fruit" },
+      { name: "꿀", val: 10, unit: "g", role: "sweet" }
+    ],
+    temp: "87°C",
+    seconds: 150,
+    desc: "섬세한 퍼스트플러쉬 다즐링의 꽃향에 레몬즙과 꿀을 더해 산뜻하게 마시는 핫티입니다.",
+    steps: [
+      "87°C로 살짝 식힌 물에 퓨어 다즐링 찻잎을 넣어 2분 30초간 우립니다.",
+      "한 김 식힌 뒤 레몬즙과 꿀을 넣어 잘 저어 줍니다."
+    ],
+    tip: "다즐링은 물 온도가 높으면 떫어지므로 87°C 정도로 낮춰 우려야 꽃향이 살아납니다."
+  },
+  {
+    id: "peach-cardamom-hot",
+    title: "복숭아 카다멈 핫티",
+    base: "실론",
+    derivedFrom: "실론",
+    category: "derived",
+    method: "hot",
+    moodTag: "달콤한 복숭아 · 향긋한 카다멈",
+    ings: [
+      "복숭아",
+      "카다멈",
+      "꿀"
+    ],
+    leafG: 3,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 235, unit: "ml", role: "liquid" },
+      { name: "복숭아청", val: 30, unit: "g", role: "fruit" },
+      { name: "그린 카다멈", val: 1, unit: "g", role: "spice" },
+      { name: "꿀", val: 6, unit: "g", role: "sweet" }
+    ],
+    temp: "95°C",
+    seconds: 180,
+    desc: "복숭아의 달콤함과 카다멈의 청량한 향이 잘 어울리는 향긋한 핫티입니다.",
+    steps: [
+      "95°C 물에 실론 찻잎과 카다멈을 넣어 3분간 우립니다.",
+      "찻잎과 카다멈을 거르고 복숭아청과 꿀을 녹여 마십니다."
+    ],
+    tip: "카다멈은 한 알만 넣어도 향이 강하니 과하지 않게 넣는 것이 좋습니다."
+  },
+  {
+    id: "assam-choco-orange-hot",
+    title: "아쌈 초코 오렌지 핫티",
+    base: "아쌈",
+    derivedFrom: "아쌈",
+    category: "derived",
+    method: "hot",
+    moodTag: "진한 초코 · 오렌지 향",
+    ings: [
+      "오렌지",
+      "코코아",
+      "설탕"
+    ],
+    leafG: 3.5,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (98°C)", val: 255, unit: "ml", role: "liquid" },
+      { name: "오렌지 슬라이스", val: 25, unit: "g", role: "fruit" },
+      { name: "다크 초콜릿 (또는 코코아)", val: 10, unit: "g", role: "spice" },
+      { name: "설탕", val: 8, unit: "g", role: "sweet" }
+    ],
+    temp: "98°C",
+    seconds: 180,
+    desc: "진한 아쌈 홍차에 다크 초콜릿과 오렌지 향을 더해 묵직하고 달콤한 디저트 같은 핫티입니다.",
+    steps: [
+      "98°C 물에 아쌈 찻잎과 오렌지 슬라이스를 넣어 3분간 우립니다.",
+      "찻잎을 거르고 다크 초콜릿과 설탕을 넣어 완전히 녹입니다."
+    ],
+    tip: "초콜릿은 잘게 부순 다크 초콜릿을 쓰면 바닥에 눌어붙지 않고 깔끔하게 녹습니다."
+  },
+  {
+    id: "lady-grey-orange-cinnamon-hot",
+    title: "레이디 그레이 오렌지 시나몬 핫티",
+    base: "레이디 그레이",
+    derivedFrom: "레이디 그레이",
+    category: "derived",
+    method: "hot",
+    moodTag: "시트러스 · 따뜻한 시나몬",
+    ings: [
+      "오렌지",
+      "시나몬",
+      "꿀"
+    ],
+    leafG: 3,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (93°C)", val: 255, unit: "ml", role: "liquid" },
+      { name: "오렌지 슬라이스", val: 25, unit: "g", role: "fruit" },
+      { name: "시나몬 스틱", val: 3, unit: "g", role: "spice" },
+      { name: "꿀", val: 10, unit: "g", role: "sweet" }
+    ],
+    temp: "93°C",
+    seconds: 180,
+    desc: "시트러스향이 은은한 레이디 그레이에 오렌지와 시나몬을 더해 향이 풍성한 핫티입니다.",
+    steps: [
+      "93°C 물에 레이디 그레이 찻잎과 시나몬 스틱을 넣어 3분간 우립니다.",
+      "오렌지 슬라이스와 꿀을 넣고 30초 더 우려 향을 올립니다.",
+      "찻잎과 시나몬을 건져 따뜻하게 마십니다."
+    ],
+    tip: "오렌지 껍질을 문지르듯 즙을 내어 넣으면 시트러스 향이 배가 됩니다."
+  },
+  {
+    id: "earlgrey-peach-iced",
+    title: "얼그레이 복숭아 아이스티",
+    base: "얼그레이",
+    derivedFrom: "얼그레이",
+    category: "cold",
+    method: "iced",
+    moodTag: "베르가못 · 달콤한 복숭아 급랭",
+    ings: ["복숭아", "꿀"],
+    leafG: 4,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 150, unit: "ml", role: "liquid" },
+      { name: "급랭용 얼음", val: 115, unit: "g", role: "liquid" },
+      { name: "복숭아청", val: 30, unit: "g", role: "fruit" },
+      { name: "꿀", val: 5, unit: "g", role: "sweet" }
+    ],
+    temp: "95°C 급랭",
+    seconds: 180,
+    desc: "베르가못 향이 산뜻한 얼그레이를 진하게 우려 얼음으로 급랭한 뒤 복숭아청으로 달콤함을 더한 아이스티입니다.",
+    steps: [
+      "95°C 물에 얼그레이 찻잎을 3분간 진하게 우립니다.",
+      "복숭아청과 꿀을 넣어 녹인 뒤 얼음을 가득 채운 잔에 부어 급랭합니다."
+    ],
+    tip: "얼음을 한 번에 부으면 열이 빨리 식어 떫은맛 없이 향이 깔끔하게 남습니다."
+  },
+  {
+    id: "assam-orange-iced",
+    title: "아쌈 오렌지 아이스티",
+    base: "아쌈",
+    derivedFrom: "아쌈",
+    category: "cold",
+    method: "iced",
+    moodTag: "진한 아쌈 · 상큼한 오렌지 급랭",
+    ings: ["오렌지", "설탕"],
+    leafG: 4,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "뜨거운 물 (98°C)", val: 150, unit: "ml", role: "liquid" },
+      { name: "급랭용 얼음", val: 115, unit: "g", role: "liquid" },
+      { name: "오렌지청", val: 30, unit: "g", role: "fruit" },
+      { name: "설탕", val: 5, unit: "g", role: "sweet" }
+    ],
+    temp: "98°C 급랭",
+    seconds: 180,
+    desc: "진한 아쌈 홍차에 오렌지청을 더해 상큼하고 묵직하게 즐기는 클래식한 아이스티입니다.",
+    steps: [
+      "98°C 물에 아쌈 찻잎을 3분간 진하게 우립니다.",
+      "오렌지청과 설탕을 녹이고 얼음을 채운 잔에 부어 급랭합니다.",
+      "오렌지 슬라이스를 띄워 마십니다."
+    ],
+    tip: "아쌈은 진하게 우릴수록 얼음과 만나도 밍밍해지지 않습니다."
+  },
+  {
+    id: "ceylon-hibiscus-iced",
+    title: "히비스커스 급랭 아이스티",
+    base: "실론",
+    derivedFrom: "실론",
+    category: "cold",
+    method: "iced",
+    moodTag: "루비빛 · 새콤달콤 히비스커스",
+    ings: ["히비스커스", "설탕"],
+    leafG: 4,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 170, unit: "ml", role: "liquid" },
+      { name: "급랭용 얼음", val: 115, unit: "g", role: "liquid" },
+      { name: "말린 히비스커스", val: 3, unit: "g", role: "spice" },
+      { name: "설탕", val: 10, unit: "g", role: "sweet" }
+    ],
+    temp: "95°C 급랭",
+    seconds: 180,
+    desc: "실론 홍차와 히비스커스를 함께 우려 얼음으로 급랭해 루비빛과 새콤함이 살아 있는 아이스티입니다.",
+    steps: [
+      "95°C 물에 실론 찻잎과 말린 히비스커스를 넣어 3분간 우립니다.",
+      "설탕을 녹이고 체로 걸러 얼음 잔에 부어 급랭합니다."
+    ],
+    tip: "히비스커스는 오래 우리면 쓴맛이 나니 3분 안에 거르세요."
+  },
+  {
+    id: "apple-cinnamon-iced",
+    title: "애플 시나몬 아이스티",
+    base: "애플티",
+    derivedFrom: "애플티",
+    category: "cold",
+    method: "iced",
+    moodTag: "사과 · 시나몬 급랭 아이스티",
+    ings: ["사과", "시나몬"],
+    leafG: 4,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 155, unit: "ml", role: "liquid" },
+      { name: "급랭용 얼음", val: 115, unit: "g", role: "liquid" },
+      { name: "사과청", val: 30, unit: "g", role: "fruit" },
+      { name: "시나몬 스틱", val: 2, unit: "g", role: "spice" }
+    ],
+    temp: "95°C 급랭",
+    seconds: 180,
+    desc: "애플티에 시나몬을 함께 우려 얼음으로 급랭한, 사과 타르트를 떠올리게 하는 아이스티입니다.",
+    steps: [
+      "95°C 물에 애플티 찻잎과 시나몬 스틱을 넣어 3분간 우립니다.",
+      "사과청을 녹이고 시나몬 스틱을 건져 얼음 잔에 부어 급랭합니다."
+    ],
+    tip: "시나몬 스틱은 우린 뒤 바로 건져야 떫은맛이 우러나지 않습니다."
+  },
+  {
+    id: "lady-grey-lemon-iced",
+    title: "레이디 그레이 레몬 아이스티",
+    base: "레이디 그레이",
+    derivedFrom: "레이디 그레이",
+    category: "cold",
+    method: "iced",
+    moodTag: "시트러스 · 레몬 꿀 급랭",
+    ings: ["레몬", "꿀"],
+    leafG: 4,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "뜨거운 물 (93°C)", val: 160, unit: "ml", role: "liquid" },
+      { name: "급랭용 얼음", val: 115, unit: "g", role: "liquid" },
+      { name: "레몬즙", val: 10, unit: "ml", role: "fruit" },
+      { name: "꿀", val: 8, unit: "g", role: "sweet" }
+    ],
+    temp: "93°C 급랭",
+    seconds: 180,
+    desc: "레이디 그레이의 시트러스 향에 레몬즙과 꿀을 더해 상큼하게 즐기는 아이스티입니다.",
+    steps: [
+      "93°C 물에 레이디 그레이 찻잎을 3분간 우립니다.",
+      "레몬즙과 꿀을 녹인 뒤 얼음 잔에 부어 급랭합니다."
+    ],
+    tip: "레몬즙은 마시기 직전에 넣어야 맑은 빛깔과 상큼함이 살아 있습니다."
+  },
+  {
+    id: "keemun-lavender-honey",
+    title: "기문 라벤더 허니 티",
+    base: "기문",
+    derivedFrom: "기문",
+    category: "derived",
+    method: "hot",
+    moodTag: "스모키 · 은은한 라벤더",
+    ings: [
+      "라벤더",
+      "꿀"
+    ],
+    leafG: 3,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (92°C)", val: 255, unit: "ml", role: "liquid" },
+      { name: "건조 라벤더", val: 1, unit: "g", role: "spice" },
+      { name: "꿀", val: 8, unit: "g", role: "sweet" }
+    ],
+    temp: "92°C",
+    seconds: 150,
+    desc: "기문 특유의 은은한 훈연향과 달콤한 과일향 위에 건조 라벤더의 꽃향을 더한 향긋한 핫티입니다.",
+    steps: [
+      "92°C 물에 기문 찻잎과 건조 라벤더를 함께 넣어 2분 30초간 우립니다.",
+      "찻잎과 라벤더를 거른 뒤 꿀을 녹여 마십니다."
+    ],
+    tip: "라벤더는 1g만 넣어도 향이 강하니 취향껏 조절하고, 오래 우리면 쓴맛이 나니 2분 30초를 넘기지 마세요."
+  },
+  {
+    id: "keemun-rose-petal-honey",
+    title: "기문 로즈페탈 허니 티",
+    base: "기문",
+    derivedFrom: "기문",
+    category: "derived",
+    method: "hot",
+    moodTag: "스모키 · 우아한 장미향",
+    ings: [
+      "로즈페탈",
+      "꿀"
+    ],
+    leafG: 3,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (93°C)", val: 255, unit: "ml", role: "liquid" },
+      { name: "건조 로즈페탈", val: 2, unit: "g", role: "spice" },
+      { name: "꿀", val: 8, unit: "g", role: "sweet" }
+    ],
+    temp: "93°C",
+    seconds: 180,
+    desc: "기문의 스모키한 와인향 위에 장미 꽃잎의 우아한 향이 은은하게 번지는 로맨틱한 핫티입니다.",
+    steps: [
+      "93°C 물에 기문 찻잎을 먼저 넣고 2분간 우립니다.",
+      "로즈페탈을 넣고 1분 더 우려 향을 올린 뒤, 찻잎과 꽃잎을 거르고 꿀을 녹입니다."
+    ],
+    tip: "식용으로 판매하는 로즈페탈을 쓰고, 장미향이 부담스러우면 1g만 넣어도 좋습니다."
+  },
+  {
+    id: "keemun-passion-iced",
+    title: "기문 패션후르츠 아이스티",
+    base: "기문",
+    derivedFrom: "기문",
+    category: "cold",
+    method: "iced",
+    moodTag: "스모키 · 열대의 새콤달콤",
+    ings: ["패션후르츠", "꿀"],
+    leafG: 4.5,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "뜨거운 물 (93°C)", val: 150, unit: "ml", role: "liquid" },
+      { name: "급랭용 얼음", val: 115, unit: "g", role: "liquid" },
+      { name: "패션후르츠청", val: 30, unit: "g", role: "fruit" },
+      { name: "꿀", val: 8, unit: "g", role: "sweet" }
+    ],
+    temp: "93°C 급랭",
+    seconds: 180,
+    desc: "은은한 스모키 향의 기문에 열대 과일 패션후르츠의 새콤달콤함을 더한 진한 아이스티입니다.",
+    steps: [
+      "93°C 물에 기문 찻잎을 3분간 진하게 우립니다.",
+      "패션후르츠청과 꿀을 녹인 뒤 얼음을 가득 채운 잔에 부어 급랭합니다.",
+      "잘 저어 씨 있는 과육을 살짝 띄워 마십니다."
+    ],
+    tip: "패션후르츠는 씨를 씹을 때 향이 가장 좋습니다. 청 대신 생과육을 쓰면 20g 정도를 건더기째 넣으세요."
+  },
+  {
+    id: "keemun-maple-milk",
+    title: "기문 메이플 밀크티",
+    base: "기문",
+    derivedFrom: "기문",
+    category: "milk",
+    method: "milkbrew",
+    moodTag: "훈연향 · 깊은 메이플 단맛",
+    ings: [
+      "우유",
+      "메이플시럽"
+    ],
+    leafG: 6,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "우림용 물", val: 80, unit: "ml", role: "liquid" },
+      { name: "우유 (냄비 끓임)", val: 205, unit: "ml", role: "liquid" },
+      { name: "메이플시럽", val: 18, unit: "ml", role: "sweet" }
+    ],
+    temp: "냄비 끓임",
+    seconds: 210,
+    desc: "기문의 훈연향과 메이플시럽의 깊은 단맛이 우유와 부드럽게 어우러진 캐나다식 밀크티입니다.",
+    steps: [
+      "냄비에 물을 끓여 기문 찻잎을 넣고 2분간 진하게 우립니다.",
+      "우유를 넣고 가장자리가 보글거릴 때까지 약불에서 데웁니다.",
+      "불을 끄고 체로 걸러 메이플시럽을 녹여 마십니다."
+    ],
+    tip: "메이플시럽은 끓이면 향이 날아가니 불을 끈 뒤에 넣는 것이 좋습니다."
+  },
+  {
+    id: "keemun-matcha-milk",
+    title: "기문 말차 밀크티",
+    base: "기문",
+    derivedFrom: "기문",
+    category: "milk",
+    method: "milkbrew",
+    moodTag: "훈연향 · 쌉싸름한 말차",
+    ings: [
+      "우유",
+      "말차",
+      "꿀"
+    ],
+    leafG: 5,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "우림용 물", val: 70, unit: "ml", role: "liquid" },
+      { name: "우유 (냄비 끓임)", val: 215, unit: "ml", role: "liquid" },
+      { name: "말차 파우더", val: 2, unit: "g", role: "spice" },
+      { name: "꿀", val: 12, unit: "g", role: "sweet" }
+    ],
+    temp: "냄비 끓임",
+    seconds: 210,
+    desc: "은은한 훈연향의 기문 홍차와 말차의 쌉싸름함을 우유로 부드럽게 풀어낸 진한 밀크티입니다.",
+    steps: [
+      "냄비에 물을 끓여 기문 찻잎을 2분간 우립니다.",
+      "우유를 넣고 약불에서 데우다가 불을 끄고 말차 파우더를 체에 쳐 넣어 잘 섞습니다.",
+      "체로 걸러 꿀을 녹여 마십니다."
+    ],
+    tip: "말차의 쓴맛과 기문의 훈연향이 어우러지며, 단맛을 좋아하면 꿀을 15g까지 늘려도 좋습니다."
+  },
+  {
+    id: "eb-fig-lemon-honey",
+    title: "브렉퍼스트 무화과 레몬 티",
+    base: "잉글리시 브렉퍼스트",
+    derivedFrom: "잉글리시 브렉퍼스트",
+    category: "derived",
+    method: "hot",
+    moodTag: "달콤한 무화과 · 레몬 산뜻함",
+    ings: [
+      "무화과",
+      "레몬",
+      "꿀"
+    ],
+    leafG: 3,
+    baseTotalMl: 260,
+    amounts: [
+      { name: "뜨거운 물 (98°C)", val: 240, unit: "ml", role: "liquid" },
+      { name: "무화과청", val: 25, unit: "g", role: "fruit" },
+      { name: "레몬즙", val: 5, unit: "ml", role: "fruit" },
+      { name: "꿀", val: 8, unit: "g", role: "sweet" }
+    ],
+    temp: "98°C",
+    seconds: 210,
+    desc: "부드러운 무화과 단맛에 레몬의 산뜻함을 더해 아침 브렉퍼스트 티를 디저트처럼 즐기는 핫티입니다.",
+    steps: [
+      "98°C 물에 브렉퍼스트 찻잎을 3분 30초간 우립니다.",
+      "무화과청과 꿀을 녹이고 레몬즙을 마지막에 넣어 향을 살립니다."
+    ],
+    tip: "무화과 과육이 들어간 잼이나 청을 쓰면 씹히는 식감이 더해집니다. 레몬즙은 너무 뜨거울 때 넣으면 쓴맛이 나니 우린 뒤에 넣으세요."
+  },
+  {
+    id: "eb-almond-soy-milk",
+    title: "브렉퍼스트 아몬드 두유 밀크티",
+    base: "잉글리시 브렉퍼스트",
+    derivedFrom: "잉글리시 브렉퍼스트",
+    category: "milk",
+    method: "milkbrew",
+    moodTag: "고소한 두유 · 아몬드 단맛",
+    ings: [
+      "두유",
+      "아몬드 시럽"
+    ],
+    leafG: 6,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "우림용 물", val: 80, unit: "ml", role: "liquid" },
+      { name: "두유 (냄비 끓임)", val: 205, unit: "ml", role: "liquid" },
+      { name: "아몬드 시럽", val: 15, unit: "ml", role: "sweet" }
+    ],
+    temp: "냄비 끓임",
+    seconds: 210,
+    desc: "우유 대신 고소한 두유로 끓여 더 가볍고, 아몬드 시럽의 달콤한 견과 향을 더한 비건 스타일 밀크티입니다.",
+    steps: [
+      "냄비에 물을 끓여 브렉퍼스트 찻잎을 2분간 우립니다.",
+      "두유를 넣고 약불에서 가장자리가 보글거릴 때까지 데웁니다.",
+      "체로 걸러 아몬드 시럽을 녹여 마십니다."
+    ],
+    tip: "두유는 우유보다 끓어오르면 금방 넘치니 불을 한 단계 낮추고 저어가며 데우세요."
+  },
+  {
+    id: "eb-tonic-coldbrew",
+    title: "브렉퍼스트 토닉 콜드브루",
+    base: "잉글리시 브렉퍼스트",
+    derivedFrom: "잉글리시 브렉퍼스트",
+    category: "cold",
+    method: "coldbrew",
+    moodTag: "쌉싸름한 토닉 · 스파클링",
+    ings: ["토닉워터", "레몬"],
+    leafG: 5,
+    baseTotalMl: 400,
+    amounts: [
+      { name: "찬물 / 정수", val: 205, unit: "ml", role: "liquid" },
+      { name: "차가운 토닉워터", val: 200, unit: "ml", role: "liquid" },
+      { name: "레몬즙", val: 5, unit: "ml", role: "fruit" }
+    ],
+    temp: "냉수 (냉장 6~8시간)",
+    seconds: 10,
+    timeLabel: "6~8시간 냉침",
+    desc: "냉침한 브렉퍼스트 티에 토닉워터의 쌉싸름한 기포를 더한 어른의 스파클링 티입니다.",
+    steps: [
+      "찬물에 브렉퍼스트 찻잎을 넣고 냉장고에서 6~8시간 냉침합니다.",
+      "찻잎을 거르고 레몬즙을 섞어 차갑게 보관합니다.",
+      "얼음 잔에 냉침 티를 붓고 토닉워터를 마지막에 천천히 부어 완성합니다."
+    ],
+    tip: "토닉워터의 퀴닌 쓴맛이 단맛을 잡아 주니 시럽은 넣지 않는 것이 깔끔합니다."
+  },
+  {
+    id: "eb-pear-ginger-honey",
+    title: "브렉퍼스트 배 생강 핫티",
+    base: "잉글리시 브렉퍼스트",
+    derivedFrom: "잉글리시 브렉퍼스트",
+    category: "derived",
+    method: "hot",
+    moodTag: "시원한 배 · 알싸한 생강",
+    ings: [
+      "배",
+      "생강",
+      "꿀"
+    ],
+    leafG: 3.5,
+    baseTotalMl: 270,
+    amounts: [
+      { name: "뜨거운 물 (98°C)", val: 238, unit: "ml", role: "liquid" },
+      { name: "배즙", val: 40, unit: "ml", role: "fruit" },
+      { name: "편 썬 생강", val: 3, unit: "g", role: "spice" },
+      { name: "꿀", val: 8, unit: "g", role: "sweet" }
+    ],
+    temp: "98°C",
+    seconds: 180,
+    desc: "배즙의 시원한 단맛과 생강의 알싸함이 목을 부드럽게 감싸 주는 환절기 핫티입니다.",
+    steps: [
+      "98°C 물에 브렉퍼스트 찻잎과 생강을 넣고 3분간 우립니다.",
+      "찻잎과 생강을 거른 뒤 배즙과 꿀을 넣고 따뜻하게 데워 마십니다."
+    ],
+    tip: "배즙을 직접 짜면 과육의 떫은맛이 없어 더 깔끔합니다. 시판 배즙은 당도가 있으니 꿀은 기호에 따라 줄이세요."
+  },
+  {
+    id: "lady-grey-lavender-honey",
+    title: "레이디 그레이 라벤더 허니 티",
+    base: "레이디 그레이",
+    derivedFrom: "레이디 그레이",
+    category: "derived",
+    method: "hot",
+    moodTag: "시트러스 · 라벤더 꽃향",
+    ings: [
+      "라벤더",
+      "꿀"
+    ],
+    leafG: 3,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (93°C)", val: 255, unit: "ml", role: "liquid" },
+      { name: "건조 라벤더", val: 1, unit: "g", role: "spice" },
+      { name: "꿀", val: 8, unit: "g", role: "sweet" }
+    ],
+    temp: "93°C",
+    seconds: 180,
+    desc: "베르가못과 시트러스 향이 풍부한 레이디 그레이에 라벤더 꽃향을 겹쳐 향수처럼 향긋한 핫티입니다.",
+    steps: [
+      "93°C 물에 레이디 그레이 찻잎을 넣고 2분간 우립니다.",
+      "라벤더를 넣고 1분 더 우린 뒤 찻잎과 라벤더를 거르고 꿀을 녹입니다."
+    ],
+    tip: "라벤더와 베르가못은 향이 겹치므로 1g 이하로 아주 소량만 쓰는 것이 세련된 맛의 비결입니다."
+  },
+  {
+    id: "lady-grey-passion-iced",
+    title: "레이디 그레이 패션후르츠 아이스티",
+    base: "레이디 그레이",
+    derivedFrom: "레이디 그레이",
+    category: "cold",
+    method: "iced",
+    moodTag: "시트러스 · 열대 패션후르츠",
+    ings: ["패션후르츠", "꿀"],
+    leafG: 4.5,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "뜨거운 물 (93°C)", val: 150, unit: "ml", role: "liquid" },
+      { name: "급랭용 얼음", val: 115, unit: "g", role: "liquid" },
+      { name: "패션후르츠청", val: 30, unit: "g", role: "fruit" },
+      { name: "꿀", val: 8, unit: "g", role: "sweet" }
+    ],
+    temp: "93°C 급랭",
+    seconds: 180,
+    desc: "화사한 시트러스 향의 레이디 그레이에 패션후르츠의 열대적인 새콤함을 더한 아이스티입니다.",
+    steps: [
+      "93°C 물에 레이디 그레이 찻잎을 3분간 진하게 우립니다.",
+      "패션후르츠청과 꿀을 녹이고 얼음을 채운 잔에 부어 급랭합니다."
+    ],
+    tip: "베르가못 향이 강한 얼그레이보다 레이디 그레이가 패션후르츠의 향과 더 자연스럽게 어울립니다."
+  },
+  {
+    id: "lady-grey-rose-coldbrew",
+    title: "레이디 그레이 로즈페탈 냉침",
+    base: "레이디 그레이",
+    derivedFrom: "레이디 그레이",
+    category: "cold",
+    method: "coldbrew",
+    moodTag: "시트러스 · 장미 꽃잎 냉침",
+    ings: ["로즈페탈"],
+    leafG: 5,
+    baseTotalMl: 500,
+    amounts: [
+      { name: "찬물 / 정수", val: 505, unit: "ml", role: "liquid" },
+      { name: "건조 로즈페탈", val: 2, unit: "g", role: "spice" }
+    ],
+    temp: "냉수 (냉장 6~8시간)",
+    seconds: 10,
+    timeLabel: "6~8시간 냉침",
+    desc: "레이디 그레이의 시트러스 향과 장미 꽃잎을 찬물에 천천히 우려낸, 향긋하고 깨끗한 냉침 티입니다.",
+    steps: [
+      "유리병에 찬물, 레이디 그레이 찻잎, 로즈페탈을 함께 넣습니다.",
+      "냉장고에서 6~8시간 우려낸 뒤 찻잎과 꽃잎을 거릅니다.",
+      "얼음 잔에 따라 마십니다."
+    ],
+    tip: "꽃잎은 냉침해도 쓴맛이 거의 없어 찻잎과 함께 오래 담가도 좋습니다."
+  },
+  {
+    id: "fine-darj-fig-honey",
+    title: "파인 다즐링 무화과 허니 티",
+    base: "파인 다즐링",
+    derivedFrom: "파인 다즐링",
+    category: "derived",
+    method: "hot",
+    moodTag: "구수한 과일향 · 무화과 단맛",
+    ings: [
+      "무화과",
+      "꿀"
+    ],
+    leafG: 3,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (93°C)", val: 235, unit: "ml", role: "liquid" },
+      { name: "무화과청", val: 25, unit: "g", role: "fruit" },
+      { name: "꿀", val: 5, unit: "g", role: "sweet" }
+    ],
+    temp: "93°C",
+    seconds: 180,
+    desc: "구수한 과일향의 파인 다즐링에 무화과청의 달콤한 풍미를 더한 가을 느낌의 핫티입니다.",
+    steps: [
+      "93°C 물에 파인 다즐링 찻잎을 3분간 우립니다.",
+      "찻잎을 거르고 무화과청과 꿀을 녹여 마십니다."
+    ],
+    tip: "무화과청의 씨앗을 살짝 으깨 넣으면 향이 더 진해집니다."
+  },
+  {
+    id: "fine-darj-matcha-milk",
+    title: "파인 다즐링 말차 밀크티",
+    base: "파인 다즐링",
+    derivedFrom: "파인 다즐링",
+    category: "milk",
+    method: "milkbrew",
+    moodTag: "꽃향 · 쌉싸름한 말차",
+    ings: [
+      "우유",
+      "말차",
+      "꿀"
+    ],
+    leafG: 5,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "우림용 물", val: 70, unit: "ml", role: "liquid" },
+      { name: "우유 (냄비 끓임)", val: 215, unit: "ml", role: "liquid" },
+      { name: "말차 파우더", val: 2, unit: "g", role: "spice" },
+      { name: "꿀", val: 12, unit: "g", role: "sweet" }
+    ],
+    temp: "냄비 끓임",
+    seconds: 210,
+    desc: "다즐링의 화사한 꽃향과 우유에 말차의 쌉싸름한 녹차 향을 겹친 진하고 향긋한 말차 밀크티입니다.",
+    steps: [
+      "냄비에 물을 끓여 파인 다즐링 찻잎을 넣고 2분간 우립니다.",
+      "우유를 넣고 약불에서 데운 뒤 불을 끄고 말차 파우더를 체에 쳐 넣어 잘 섞습니다.",
+      "체로 걸러 꿀을 녹여 마십니다."
+    ],
+    tip: "말차는 끓는 온도에서 쉽게 쓴맛이 나니 불을 끈 뒤 넣고 잘 풀어 주세요."
+  },
+  {
+    id: "fine-darj-pear-honey",
+    title: "파인 다즐링 배 꿀 티",
+    base: "파인 다즐링",
+    derivedFrom: "파인 다즐링",
+    category: "derived",
+    method: "hot",
+    moodTag: "시원한 배즙 · 부드러운 단맛",
+    ings: [
+      "배",
+      "꿀"
+    ],
+    leafG: 3,
+    baseTotalMl: 270,
+    amounts: [
+      { name: "뜨거운 물 (93°C)", val: 238, unit: "ml", role: "liquid" },
+      { name: "배즙", val: 40, unit: "ml", role: "fruit" },
+      { name: "꿀", val: 5, unit: "g", role: "sweet" }
+    ],
+    temp: "93°C",
+    seconds: 180,
+    desc: "단단한 바디의 파인 다즐링에 배즙의 시원한 단맛을 더해 목이 편안한 핫티입니다.",
+    steps: [
+      "93°C 물에 파인 다즐링 찻잎을 3분간 우립니다.",
+      "찻잎을 거르고 배즙과 꿀을 넣어 따뜻하게 마십니다."
+    ],
+    tip: "배즙은 마시기 직전에 넣어야 상큼한 향이 날아가지 않습니다."
+  },
+  {
+    id: "pure-darj-passion-iced",
+    title: "퓨어 다즐링 패션후르츠 아이스티",
+    base: "퓨어 다즐링",
+    derivedFrom: "퓨어 다즐링",
+    category: "cold",
+    method: "iced",
+    moodTag: "머스캣 향 · 열대 패션후르츠",
+    ings: ["패션후르츠", "꿀"],
+    leafG: 4,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "뜨거운 물 (90°C)", val: 145, unit: "ml", role: "liquid" },
+      { name: "급랭용 얼음", val: 120, unit: "g", role: "liquid" },
+      { name: "패션후르츠청", val: 30, unit: "g", role: "fruit" },
+      { name: "꿀", val: 5, unit: "g", role: "sweet" }
+    ],
+    temp: "90°C 급랭",
+    seconds: 150,
+    desc: "섬세한 머스캣 향의 퓨어 다즐링에 패션후르츠의 화사한 산미를 더한 향기로운 아이스티입니다.",
+    steps: [
+      "90°C 물에 퓨어 다즐링 찻잎을 2분 30초간 우립니다.",
+      "패션후르츠청과 꿀을 녹인 뒤 얼음을 채운 잔에 부어 급랭합니다."
+    ],
+    tip: "다즐링의 섬세한 향을 지키려면 물 온도를 90°C 이하로 낮추고 오래 우리지 마세요."
+  },
+  {
+    id: "pure-darj-lavender-coldbrew",
+    title: "퓨어 다즐링 라벤더 냉침",
+    base: "퓨어 다즐링",
+    derivedFrom: "퓨어 다즐링",
+    category: "cold",
+    method: "coldbrew",
+    moodTag: "꽃향 · 라벤더 냉침",
+    ings: ["라벤더", "레몬"],
+    leafG: 5,
+    baseTotalMl: 500,
+    amounts: [
+      { name: "찬물 / 정수", val: 503, unit: "ml", role: "liquid" },
+      { name: "건조 라벤더", val: 1, unit: "g", role: "spice" },
+      { name: "레몬즙", val: 5, unit: "ml", role: "fruit" }
+    ],
+    temp: "냉수 (냉장 6~8시간)",
+    seconds: 10,
+    timeLabel: "6~8시간 냉침",
+    desc: "퓨어 다즐링의 꽃향과 라벤더의 은은한 향을 찬물에서 천천히 겹쳐 낸 우아한 냉침 티입니다.",
+    steps: [
+      "유리병에 찬물, 퓨어 다즐링 찻잎, 라벤더를 넣습니다.",
+      "냉장고에서 6~8시간 우린 뒤 찻잎과 라벤더를 거르고 레몬즙을 섞습니다.",
+      "얼음 잔에 따라 마십니다."
+    ],
+    tip: "라벤더는 1g만 넣어도 향이 퍼지니 과하지 않게 넣고, 레몬즙은 마시기 직전에 넣는 것이 좋습니다."
+  },
+  {
+    id: "uva-rosemary-lemon-honey",
+    title: "실론 우바 로즈마리 레몬 허니 티",
+    base: "실론 우바",
+    derivedFrom: "실론 우바",
+    category: "derived",
+    method: "hot",
+    moodTag: "멘톨 · 로즈마리 상쾌함",
+    ings: [
+      "로즈마리",
+      "레몬",
+      "꿀"
+    ],
+    leafG: 3,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 250, unit: "ml", role: "liquid" },
+      { name: "생로즈마리", val: 2, unit: "g", role: "spice" },
+      { name: "레몬즙", val: 5, unit: "ml", role: "fruit" },
+      { name: "꿀", val: 8, unit: "g", role: "sweet" }
+    ],
+    temp: "95°C",
+    seconds: 180,
+    desc: "청량한 멘톨 향의 우바에 로즈마리와 레몬을 더해 상쾌함을 두 배로 올린 허브 핫티입니다.",
+    steps: [
+      "95°C 물에 우바 찻잎을 넣고 2분간 우립니다.",
+      "로즈마리를 넣고 1분 더 우린 뒤 찻잎과 로즈마리를 건지고 레몬즙과 꿀을 녹입니다."
+    ],
+    tip: "로즈마리는 마지막 1분만 담가야 풋내 없이 솔잎 같은 향만 깔끔하게 올라옵니다."
+  },
+  {
+    id: "uva-grapefruit-tonic-iced",
+    title: "실론 우바 자몽 토닉 아이스티",
+    base: "실론 우바",
+    derivedFrom: "실론 우바",
+    category: "cold",
+    method: "iced",
+    moodTag: "멘톨 · 자몽 토닉 청량",
+    ings: ["자몽", "토닉워터"],
+    leafG: 4.5,
+    baseTotalMl: 300,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 128, unit: "ml", role: "liquid" },
+      { name: "자몽청", val: 25, unit: "g", role: "fruit" },
+      { name: "급랭용 얼음", val: 70, unit: "g", role: "liquid" },
+      { name: "차가운 토닉워터", val: 95, unit: "ml", role: "liquid" }
+    ],
+    temp: "95°C 급랭",
+    seconds: 180,
+    desc: "우바의 멘톨 향과 자몽의 쌉싸름한 상큼함, 토닉워터의 기포가 어우러진 청량감 가득한 아이스티입니다.",
+    steps: [
+      "95°C 물에 우바 찻잎을 3분간 진하게 우린 뒤 자몽청을 녹여 식힙니다.",
+      "얼음을 채운 잔에 식힌 차와 차가운 토닉워터를 천천히 부어 완성합니다."
+    ],
+    tip: "토닉워터는 마시기 직전에 부어야 기포가 끝까지 살아 있습니다."
+  },
+  {
+    id: "uva-caramel-milk",
+    title: "실론 우바 카라멜 밀크티",
+    base: "실론 우바",
+    derivedFrom: "실론 우바",
+    category: "milk",
+    method: "milkbrew",
+    moodTag: "멘톨 우바 · 달콤한 카라멜",
+    ings: [
+      "우유",
+      "카라멜 시럽"
+    ],
+    leafG: 6,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "우림용 물", val: 80, unit: "ml", role: "liquid" },
+      { name: "우유 (냄비 끓임)", val: 200, unit: "ml", role: "liquid" },
+      { name: "카라멜 시럽", val: 18, unit: "ml", role: "sweet" }
+    ],
+    temp: "냄비 끓임",
+    seconds: 210,
+    desc: "시원한 멘톨 향의 우바를 진하게 우려 카라멜 시럽과 우유로 달콤하게 마무리한 밀크티입니다.",
+    steps: [
+      "냄비에 물을 끓여 우바 찻잎을 2분간 진하게 우립니다.",
+      "우유를 붓고 가장자리가 보글거릴 때까지 약불에서 데웁니다.",
+      "체로 걸러 카라멜 시럽을 녹여 마십니다."
+    ],
+    tip: "우바의 시원한 향과 카라멜의 달콤함이 의외로 잘 어울립니다. 카라멜의 쌉싸름함을 살리려면 설탕은 더 넣지 마세요."
+  },
+  {
+    id: "apple-maple-cinnamon-hot",
+    title: "애플티 메이플 시나몬 티",
+    base: "애플티",
+    derivedFrom: "애플티",
+    category: "derived",
+    method: "hot",
+    moodTag: "사과파이 같은 · 메이플 시나몬",
+    ings: [
+      "메이플시럽",
+      "시나몬",
+      "사과"
+    ],
+    leafG: 3,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 245, unit: "ml", role: "liquid" },
+      { name: "얇게 썬 생사과", val: 20, unit: "g", role: "fruit" },
+      { name: "시나몬 스틱", val: 3, unit: "g", role: "spice" },
+      { name: "메이플시럽", val: 15, unit: "ml", role: "sweet" }
+    ],
+    temp: "95°C",
+    seconds: 180,
+    desc: "달콤한 사과 향의 애플티에 메이플시럽과 시나몬을 더해 사과파이를 마시는 듯한 핫티입니다.",
+    steps: [
+      "95°C 물에 애플티 찻잎, 얇게 썬 사과, 시나몬 스틱을 넣고 3분간 우립니다.",
+      "찻잎과 시나몬을 거르고 메이플시럽을 녹여 마십니다."
+    ],
+    tip: "사과는 껍질째 얇게 썰면 향이 더 진해집니다. 메이플시럽은 향을 살리려면 불을 끈 뒤에 넣으세요."
+  },
+  {
+    id: "apple-rosemary-coldbrew",
+    title: "애플티 로즈마리 냉침",
+    base: "애플티",
+    derivedFrom: "애플티",
+    category: "cold",
+    method: "coldbrew",
+    moodTag: "사과 · 로즈마리 허브 냉침",
+    ings: ["로즈마리", "사과"],
+    leafG: 4,
+    baseTotalMl: 500,
+    amounts: [
+      { name: "찬물 / 정수", val: 506, unit: "ml", role: "liquid" },
+      { name: "얇게 썬 생사과", val: 25, unit: "g", role: "fruit" },
+      { name: "생로즈마리", val: 2, unit: "g", role: "spice" }
+    ],
+    temp: "냉수 (냉장 6~8시간)",
+    seconds: 10,
+    timeLabel: "6~8시간 냉침",
+    desc: "애플티의 달콤한 사과향에 로즈마리와 생사과를 함께 냉침해 허브정원 같은 향이 풍기는 냉침 티입니다.",
+    steps: [
+      "유리병에 찬물, 애플티 찻잎, 얇게 썬 사과, 로즈마리를 넣습니다.",
+      "냉장고에서 6~8시간 우린 뒤 찻잎과 허브를 거릅니다.",
+      "얼음 잔에 따라 마십니다."
+    ],
+    tip: "로즈마리는 2g을 넘기면 냉침에서도 풋내가 날 수 있어 가볍게 넣는 것이 좋습니다."
+  },
+  {
+    id: "apple-almond-milk",
+    title: "애플티 아몬드 밀크티",
+    base: "애플티",
+    derivedFrom: "애플티",
+    category: "milk",
+    method: "milkbrew",
+    moodTag: "사과향 · 고소한 아몬드",
+    ings: [
+      "우유",
+      "아몬드 시럽"
+    ],
+    leafG: 5,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "우림용 물", val: 70, unit: "ml", role: "liquid" },
+      { name: "우유 (냄비 끓임)", val: 215, unit: "ml", role: "liquid" },
+      { name: "아몬드 시럽", val: 15, unit: "ml", role: "sweet" }
+    ],
+    temp: "냄비 끓임",
+    seconds: 210,
+    desc: "사과 향이 은은한 애플티를 우유와 함께 끓여 아몬드 시럽의 고소한 단맛을 더한 디저트 밀크티입니다.",
+    steps: [
+      "냄비에 물을 끓여 애플티 찻잎을 2분간 우립니다.",
+      "우유를 넣고 약불에서 가장자리가 보글거릴 때까지 데웁니다.",
+      "체로 걸러 아몬드 시럽을 녹여 마십니다."
+    ],
+    tip: "아몬드 시럽 대신 아몬드 우유를 쓰면 더 담백하게 즐길 수 있습니다."
+  },
+  {
+    id: "earlgrey-lavender-milk",
+    title: "얼그레이 라벤더 밀크티",
+    base: "얼그레이",
+    derivedFrom: "얼그레이",
+    category: "milk",
+    method: "milkbrew",
+    moodTag: "베르가못 · 라벤더 꽃향 밀크티",
+    ings: [
+      "우유",
+      "라벤더",
+      "꿀"
+    ],
+    leafG: 6,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "우림용 물", val: 75, unit: "ml", role: "liquid" },
+      { name: "우유 (냄비 끓임)", val: 215, unit: "ml", role: "liquid" },
+      { name: "건조 라벤더", val: 1.5, unit: "g", role: "spice" },
+      { name: "꿀", val: 12, unit: "g", role: "sweet" }
+    ],
+    temp: "냄비 끓임",
+    seconds: 240,
+    desc: "베르가못 향의 얼그레이에 라벤더 꽃향과 우유를 더해 포근하고 향긋한 라벤더 런던 포그 스타일입니다.",
+    steps: [
+      "냄비에 물과 라벤더를 넣고 약불에서 1분간 향을 냅니다.",
+      "얼그레이 찻잎을 넣고 2분간 우린 뒤 우유를 부어 가장자리가 보글거릴 때까지 데웁니다.",
+      "체로 걸러 꿀을 녹여 마십니다."
+    ],
+    tip: "라벤더를 우유와 함께 오래 끓이면 쓴맛이 나니 물에서 향만 먼저 우려내는 것이 좋습니다."
+  },
+  {
+    id: "earlgrey-passion-iced",
+    title: "얼그레이 패션후르츠 아이스티",
+    base: "얼그레이",
+    derivedFrom: "얼그레이",
+    category: "cold",
+    method: "iced",
+    moodTag: "베르가못 · 패션후르츠 열대향",
+    ings: ["패션후르츠", "꿀"],
+    leafG: 4.5,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 150, unit: "ml", role: "liquid" },
+      { name: "급랭용 얼음", val: 115, unit: "g", role: "liquid" },
+      { name: "패션후르츠청", val: 30, unit: "g", role: "fruit" },
+      { name: "꿀", val: 8, unit: "g", role: "sweet" }
+    ],
+    temp: "95°C 급랭",
+    seconds: 180,
+    desc: "베르가못 향이 산뜻한 얼그레이에 패션후르츠의 새콤달콤한 열대 향을 더한 화사한 아이스티입니다.",
+    steps: [
+      "95°C 물에 얼그레이 찻잎을 3분간 진하게 우립니다.",
+      "패션후르츠청과 꿀을 녹이고 얼음을 채운 잔에 부어 급랭합니다."
+    ],
+    tip: "패션후르츠청의 씨앗을 함께 넣으면 톡톡 씹히는 식감이 즐거워집니다."
+  },
+  {
+    id: "earlgrey-rose-petal-hot",
+    title: "얼그레이 로즈페탈 핫티",
+    base: "얼그레이",
+    derivedFrom: "얼그레이",
+    category: "derived",
+    method: "hot",
+    moodTag: "베르가못 · 장미 꽃잎",
+    ings: [
+      "로즈페탈",
+      "꿀"
+    ],
+    leafG: 3,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 255, unit: "ml", role: "liquid" },
+      { name: "건조 로즈페탈", val: 2, unit: "g", role: "spice" },
+      { name: "꿀", val: 8, unit: "g", role: "sweet" }
+    ],
+    temp: "95°C",
+    seconds: 180,
+    desc: "산뜻한 베르가못 향에 장미 꽃잎의 우아한 향을 겹친, 향이 풍성한 얼그레이 핫티입니다.",
+    steps: [
+      "95°C 물에 얼그레이 찻잎을 넣고 2분간 우립니다.",
+      "로즈페탈을 넣고 1분 더 우린 뒤 거르고 꿀을 녹입니다."
+    ],
+    tip: "베르가못과 장미 향이 잘 어울립니다. 레몬을 한 조각 넣으면 더 상큼해집니다."
+  },
+  {
+    id: "assam-cocoa-milk",
+    title: "아쌈 코코아 밀크티",
+    base: "아쌈",
+    derivedFrom: "아쌈",
+    category: "milk",
+    method: "milkbrew",
+    moodTag: "진한 아쌈 · 모카 같은 코코아",
+    ings: [
+      "우유",
+      "코코아",
+      "설탕"
+    ],
+    leafG: 6,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "우림용 물", val: 78, unit: "ml", role: "liquid" },
+      { name: "우유 (냄비 끓임)", val: 215, unit: "ml", role: "liquid" },
+      { name: "코코아 파우더", val: 8, unit: "g", role: "spice" },
+      { name: "설탕", val: 10, unit: "g", role: "sweet" }
+    ],
+    temp: "냄비 끓임",
+    seconds: 210,
+    desc: "진한 아쌈 홍차와 우유에 코코아 파우더를 더해 모카처럼 진하고 달콤한 밀크티입니다.",
+    steps: [
+      "냄비에 물을 끓여 아쌈 찻잎을 넣고 2분간 진하게 우립니다.",
+      "우유를 넣고 데우다가 불을 끄고 코코아 파우더를 체에 쳐 넣어 잘 풀어 줍니다.",
+      "체로 걸러 설탕을 녹여 마십니다."
+    ],
+    tip: "코코아 파우더는 고운 체에 한 번 쳐서 넣으면 뭉치지 않고 부드럽게 풀립니다."
+  },
+  {
+    id: "assam-passion-iced",
+    title: "아쌈 패션후르츠 아이스티",
+    base: "아쌈",
+    derivedFrom: "아쌈",
+    category: "cold",
+    method: "iced",
+    moodTag: "묵직한 아쌈 · 새콤한 패션후르츠",
+    ings: ["패션후르츠", "설탕"],
+    leafG: 4.5,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "뜨거운 물 (98°C)", val: 150, unit: "ml", role: "liquid" },
+      { name: "급랭용 얼음", val: 115, unit: "g", role: "liquid" },
+      { name: "패션후르츠청", val: 30, unit: "g", role: "fruit" },
+      { name: "설탕", val: 6, unit: "g", role: "sweet" }
+    ],
+    temp: "98°C 급랭",
+    seconds: 180,
+    desc: "진하고 묵직한 아쌈 홍차에 패션후르츠의 새콤한 향이 더해져 밍밍해지지 않는 아이스티입니다.",
+    steps: [
+      "98°C 물에 아쌈 찻잎을 3분간 진하게 우립니다.",
+      "패션후르츠청과 설탕을 녹이고 얼음을 채운 잔에 부어 급랭합니다."
+    ],
+    tip: "아쌈은 얼음과 만나도 맛이 살아 있어 진한 아이스티 베이스로 가장 든든합니다."
+  },
+  {
+    id: "assam-soy-maple-latte",
+    title: "아쌈 메이플 두유 라떼",
+    base: "아쌈",
+    derivedFrom: "아쌈",
+    category: "derived",
+    method: "hot",
+    moodTag: "진한 아쌈 · 고소한 두유 메이플",
+    ings: [
+      "두유",
+      "메이플시럽"
+    ],
+    leafG: 4,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "뜨거운 물 (98°C)", val: 150, unit: "ml", role: "liquid" },
+      { name: "데운 두유", val: 125, unit: "ml", role: "liquid" },
+      { name: "메이플시럽", val: 15, unit: "ml", role: "sweet" }
+    ],
+    temp: "98°C",
+    seconds: 180,
+    desc: "진한 아쌈 홍차에 고소한 두유와 메이플시럽을 더해 카페 라떼처럼 부드럽게 즐기는 핫티입니다.",
+    steps: [
+      "98°C 물에 아쌈 찻잎을 3분간 진하게 우립니다.",
+      "찻잎을 거르고 데운 두유와 메이플시럽을 넣어 잘 저어 마십니다."
+    ],
+    tip: "두유는 60~65°C로 데워 부어야 비린 맛 없이 고소함만 살아납니다."
+  },
+  {
+    id: "ceylon-tonic-lemon-iced",
+    title: "실론 레몬 토닉 아이스티",
+    base: "실론",
+    derivedFrom: "실론",
+    category: "cold",
+    method: "iced",
+    moodTag: "레몬 · 톡 쏘는 토닉",
+    ings: ["레몬", "토닉워터", "설탕"],
+    leafG: 4.5,
+    baseTotalMl: 300,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 133, unit: "ml", role: "liquid" },
+      { name: "레몬즙", val: 10, unit: "ml", role: "fruit" },
+      { name: "급랭용 얼음", val: 70, unit: "g", role: "liquid" },
+      { name: "차가운 토닉워터", val: 95, unit: "ml", role: "liquid" },
+      { name: "설탕", val: 5, unit: "g", role: "sweet" }
+    ],
+    temp: "95°C 급랭",
+    seconds: 180,
+    desc: "클래식 실론 홍차에 레몬과 토닉워터를 더한, 톡 쏘는 산미가 기분까지 상쾌하게 하는 아이스티입니다.",
+    steps: [
+      "95°C 물에 실론 찻잎을 3분간 진하게 우리고 설탕을 녹여 식힙니다.",
+      "얼음을 채운 잔에 레몬즙과 차가운 토닉워터를 붓고 식힌 차를 천천히 얹습니다."
+    ],
+    tip: "토닉워터를 먼저 붓고 차를 천천히 부으면 층이 예쁘게 남습니다."
+  },
+  {
+    id: "ceylon-fig-honey",
+    title: "실론 무화과 허니 티",
+    base: "실론",
+    derivedFrom: "실론",
+    category: "derived",
+    method: "hot",
+    moodTag: "깔끔한 실론 · 달콤한 무화과",
+    ings: [
+      "무화과",
+      "꿀"
+    ],
+    leafG: 3,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 235, unit: "ml", role: "liquid" },
+      { name: "무화과청", val: 25, unit: "g", role: "fruit" },
+      { name: "꿀", val: 5, unit: "g", role: "sweet" }
+    ],
+    temp: "95°C",
+    seconds: 180,
+    desc: "깔끔한 실론 홍차에 무화과청의 달콤한 과일 향을 더한 부드러운 오후 핫티입니다.",
+    steps: [
+      "95°C 물에 실론 찻잎을 3분간 우립니다.",
+      "찻잎을 거르고 무화과청과 꿀을 녹여 마십니다."
+    ],
+    tip: "무화과청은 건더기가 달짝지근해서 숟가락으로 떠먹어도 좋습니다."
+  },
+  {
+    id: "ceylon-yuja-mint-coldbrew",
+    title: "실론 유자 민트 냉침",
+    base: "실론",
+    derivedFrom: "실론",
+    category: "cold",
+    method: "coldbrew",
+    moodTag: "유자 상큼함 · 생민트 냉침",
+    ings: ["유자청", "민트"],
+    leafG: 5,
+    baseTotalMl: 500,
+    amounts: [
+      { name: "찬물 / 정수", val: 480, unit: "ml", role: "liquid" },
+      { name: "유자청", val: 35, unit: "g", role: "fruit" },
+      { name: "생민트 잎", val: 2, unit: "g", role: "spice" }
+    ],
+    temp: "냉수 (냉장 6~8시간)",
+    seconds: 10,
+    timeLabel: "6~8시간 냉침",
+    desc: "실론 홍차를 깔끔하게 냉침한 뒤 유자청과 생민트를 더해 상큼하고 시원한 냉침 티입니다.",
+    steps: [
+      "유리병에 찬물과 실론 찻잎, 생민트 잎을 넣고 냉장고에서 6~8시간 우립니다.",
+      "찻잎과 민트를 거른 뒤 유자청을 잘 풀어 줍니다.",
+      "얼음 잔에 따라 마십니다."
+    ],
+    tip: "유자청은 차가운 물에도 잘 풀리지 않으니 소량의 따뜻한 물에 먼저 풀어 섞으면 좋습니다."
+  },
+  {
+    id: "ceylon-passion-coldbrew",
+    title: "실론 패션후르츠 냉침",
+    base: "실론",
+    derivedFrom: "실론",
+    category: "cold",
+    method: "coldbrew",
+    moodTag: "맑은 실론 · 열대 패션후르츠",
+    ings: ["패션후르츠"],
+    leafG: 5,
+    baseTotalMl: 500,
+    amounts: [
+      { name: "찬물 / 정수", val: 478, unit: "ml", role: "liquid" },
+      { name: "패션후르츠청", val: 40, unit: "g", role: "fruit" }
+    ],
+    temp: "냉수 (냉장 6~8시간)",
+    seconds: 10,
+    timeLabel: "6~8시간 냉침",
+    desc: "실론 홍차를 냉침해 떫은맛 없이 맑게 우려낸 뒤 패션후르츠청의 열대 향을 더한 냉침 티입니다.",
+    steps: [
+      "찬물에 실론 찻잎을 넣고 냉장고에서 6~8시간 우립니다.",
+      "찻잎을 거른 뒤 패션후르츠청을 잘 풀어 줍니다.",
+      "얼음을 채운 잔에 따라 마십니다."
+    ],
+    tip: "냉침이라 아이스티보다 향이 더 맑고 부드럽습니다. 탄산수를 조금 더하면 스파클링 티가 됩니다."
+  }
+];
+
+let selectedBases = new Set();
+let selectedIngs = new Set();
+let selectedMethods = new Set();
+let excludedBases = new Set();
+let excludedIngs = new Set();
+let excludedMethods = new Set();
+let excludeLocked = storage.getItem("tea_exclude_lock") !== "0";
+let filterCollapsed = storage.getItem("tea_filter_collapsed") === "1";
+let currentCat = "all";
+let currentRecipeId = null;
+let currentTargetVol = 300;
+let currentMood = "balance";
+let timerInterval = null;
+let timerRemaining = 0;
+let timerRunning = false;
+
+function getCustomRecipes() {
+  const list = [];
+  for (let i = 0; i < storage.length; i++) {
+    const k = storage.key(i);
+    if (k && k.startsWith("tea_custom_")) {
+      try { list.push(JSON.parse(storage.getItem(k))); } catch(e) {}
+    }
+  }
+  return list;
+}
+
+function getAllRecipes() {
+  return [...getCustomRecipes(), ...DEFAULT_RECIPES];
+}
+
+function isFav(id) {
+  return storage.getItem("tea_fav_" + id) === "1";
+}
+
+function toggleFav(id, ev) {
+  if (ev) ev.stopPropagation();
+  const next = isFav(id) ? "0" : "1";
+  storage.setItem("tea_fav_" + id, next);
+  render();
+}
+
+function toggleExcludeLock() {
+  excludeLocked = !excludeLocked;
+  storage.setItem("tea_exclude_lock", excludeLocked ? "1" : "0");
+  render();
+}
+
+function applyFilterCollapse() {
+  const filterBody = document.getElementById("filterBody");
+  const toggleBtn = document.getElementById("filterToggle");
+  if (filterBody) filterBody.hidden = filterCollapsed;
+  if (toggleBtn) {
+    toggleBtn.textContent = filterCollapsed ? "필터 펼치기 ▾" : "필터 접기 ▴";
+    toggleBtn.setAttribute("aria-expanded", filterCollapsed ? "false" : "true");
+  }
+}
+
+function toggleFilterCollapse() {
+  filterCollapsed = !filterCollapsed;
+  storage.setItem("tea_filter_collapsed", filterCollapsed ? "1" : "0");
+  applyFilterCollapse();
+}
+
+const FILTER_STATE_KEY = "tea_filter_state";
+
+function saveFilterState() {
+  try {
+    storage.setItem(FILTER_STATE_KEY, JSON.stringify({
+      selectedBases: Array.from(selectedBases),
+      excludedBases: Array.from(excludedBases),
+      selectedMethods: Array.from(selectedMethods),
+      excludedMethods: Array.from(excludedMethods),
+      selectedIngs: Array.from(selectedIngs),
+      excludedIngs: Array.from(excludedIngs),
+      currentCat: currentCat
+    }));
+  } catch (e) {}
+}
+
+function loadFilterState() {
+  try {
+    const raw = storage.getItem(FILTER_STATE_KEY);
+    if (!raw) return;
+    const state = JSON.parse(raw);
+    if (!state || typeof state !== "object") return;
+    const validBases = new Set(BASES);
+    const validMethods = new Set(METHOD_IDS);
+    const validIngs = new Set(ING_GROUPS.reduce((all, g) => all.concat(g.items), []));
+    const validCats = new Set(CATEGORIES.map(c => c.id));
+    const fill = (target, list, valid) => {
+      if (!Array.isArray(list)) return;
+      list.forEach(v => {
+        if (typeof v === "string" && valid.has(v)) target.add(v);
+      });
+    };
+    fill(selectedBases, state.selectedBases, validBases);
+    fill(excludedBases, state.excludedBases, validBases);
+    fill(selectedMethods, state.selectedMethods, validMethods);
+    fill(excludedMethods, state.excludedMethods, validMethods);
+    fill(selectedIngs, state.selectedIngs, validIngs);
+    fill(excludedIngs, state.excludedIngs, validIngs);
+    // 같은 항목이 포함과 제외에 동시에 남지 않도록 정리한다.
+    selectedBases.forEach(v => { if (excludedBases.has(v)) selectedBases.delete(v); });
+    selectedMethods.forEach(v => { if (excludedMethods.has(v)) selectedMethods.delete(v); });
+    selectedIngs.forEach(v => { if (excludedIngs.has(v)) selectedIngs.delete(v); });
+    if (typeof state.currentCat === "string" && validCats.has(state.currentCat)) {
+      currentCat = state.currentCat;
+    }
+  } catch (e) {}
+}
+
+function toggleBase(b) {
+  if (excludeLocked) {
+    // 🔒 잠김: 이미 제외된 항목은 눌러도 풀리지 않도록 그대로 고정한다.
+    if (excludedBases.has(b)) return;
+    if (selectedBases.has(b)) {
+      selectedBases.delete(b);
+    } else {
+      selectedBases.add(b);
+    }
+  } else {
+    if (selectedBases.has(b)) {
+      selectedBases.delete(b);
+      excludedBases.add(b);
+    } else if (excludedBases.has(b)) {
+      excludedBases.delete(b);
+    } else {
+      selectedBases.add(b);
+    }
+  }
+  saveFilterState();
+  render();
+}
+
+function toggleIng(ing) {
+  if (excludeLocked) {
+    // 🔒 잠김: 이미 제외된 항목은 눌러도 풀리지 않도록 그대로 고정한다.
+    if (excludedIngs.has(ing)) return;
+    if (selectedIngs.has(ing)) {
+      selectedIngs.delete(ing);
+    } else {
+      selectedIngs.add(ing);
+    }
+  } else {
+    if (selectedIngs.has(ing)) {
+      selectedIngs.delete(ing);
+      excludedIngs.add(ing);
+    } else if (excludedIngs.has(ing)) {
+      excludedIngs.delete(ing);
+    } else {
+      selectedIngs.add(ing);
+    }
+  }
+  saveFilterState();
+  render();
+}
+
+function toggleMethod(m) {
+  if (excludeLocked) {
+    // 🔒 잠김: 이미 제외된 항목은 눌러도 풀리지 않도록 그대로 고정한다.
+    if (excludedMethods.has(m)) return;
+    if (selectedMethods.has(m)) {
+      selectedMethods.delete(m);
+    } else {
+      selectedMethods.add(m);
+    }
+  } else {
+    if (selectedMethods.has(m)) {
+      selectedMethods.delete(m);
+      excludedMethods.add(m);
+    } else if (excludedMethods.has(m)) {
+      excludedMethods.delete(m);
+    } else {
+      selectedMethods.add(m);
+    }
+  }
+  saveFilterState();
+  render();
+}
+
+function getRecipeMethod(r) {
+  return (r && METHOD_IDS.includes(r.method)) ? r.method : "hot";
+}
+
+function resetSelection() {
+  selectedBases.clear();
+  selectedIngs.clear();
+  selectedMethods.clear();
+  if (!excludeLocked) {
+    excludedBases.clear();
+    excludedIngs.clear();
+    excludedMethods.clear();
+  }
+  currentCat = "all";
+  saveFilterState();
+  render();
+}
+
+function setCat(cat) {
+  currentCat = cat;
+  saveFilterState();
+  render();
+}
+
+const SWEET_SUBS = ["설탕", "각설탕", "꿀"];
+
+function scoreRecipe(r) {
+  const rMethod = getRecipeMethod(r);
+  const hasInclude = selectedBases.size > 0 || selectedIngs.size > 0 || selectedMethods.size > 0;
+  const hasExclude = excludedBases.size > 0 || excludedIngs.size > 0 || excludedMethods.size > 0;
+  if (excludedBases.has(r.base) || r.ings.some(x => excludedIngs.has(x)) || excludedMethods.has(rMethod)) {
+    return { ready: false, missing: [], subNotes: [], matchedIngs: 0, score: -1, baseOk: false, ingOk: false, methodOk: false, pass: false };
+  }
+  const methodOk = selectedMethods.size === 0 || selectedMethods.has(rMethod);
+  if (!hasInclude) return { ready: methodOk, missing: [], subNotes: [], matchedIngs: 0, score: 0, baseOk: true, ingOk: true, methodOk, pass: methodOk };
+
+  const baseOk = selectedBases.size === 0 || selectedBases.has(r.base);
+  const userSweets = SWEET_SUBS.filter(s => selectedIngs.has(s));
+
+  const missing = [];
+  const subNotes = [];
+  let matchedIngs = 0;
+  let subMatched = 0;
+
+  for (const x of r.ings) {
+    if (selectedIngs.has(x)) {
+      matchedIngs++;
+    } else if (SWEET_SUBS.includes(x) && userSweets.length > 0) {
+      subMatched++;
+      subNotes.push(`${x}→${userSweets[0]}`);
+    } else {
+      missing.push(x);
+    }
+  }
+
+  const ready = baseOk && methodOk && missing.length === 0;
+
+  let score = 0;
+  if (selectedBases.size > 0 && baseOk) score += 100;
+  score += matchedIngs * 35;
+  score += subMatched * 20;
+  score -= missing.length * 12;
+
+  const ingOk = selectedIngs.size === 0 || (matchedIngs + subMatched) > 0;
+  const pass = baseOk && ingOk && methodOk;
+
+  return { ready, missing, subNotes, matchedIngs, subMatched, score, baseOk, ingOk, methodOk, pass };
+}
+
+function fmtNum(n) {
+  const rounded = Math.round(n * 10) / 10;
+  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+}
+
+function render() {
+  const lockBtn = document.getElementById("lockModeBtn");
+  if (lockBtn) {
+    lockBtn.textContent = excludeLocked ? "🔒 잠김" : "🔓 풀림";
+    // 긴 안내 문구는 화면에 펼치지 않고 툴팁(title)·접근성 이름(aria-label)로만 남긴다
+    const lockHint = excludeLocked
+      ? "🔒 선택 · 취소 모드 (자물쇠 풀면 제외 가능)"
+      : "🔓 1번: 선택(포함) · 2번: 없음(제외) · 3번: 취소";
+    lockBtn.title = lockHint;
+    lockBtn.setAttribute("aria-label", lockHint);
+  }
+
+  document.getElementById("baseChips").innerHTML = BASES.map(b => {
+    const cls = selectedBases.has(b) ? "active" : (excludedBases.has(b) ? "excluded" : "");
+    return `<button class="chip base ${cls}" onclick="toggleBase('${b}')">${b}</button>`;
+  }).join("");
+
+  document.getElementById("methodChips").innerHTML = METHODS.map(m => {
+    const cls = selectedMethods.has(m.id) ? "active" : (excludedMethods.has(m.id) ? "excluded" : "");
+    return `<button class="chip method ${cls}" onclick="toggleMethod('${m.id}')">${m.label}</button>`;
+  }).join("");
+
+  document.getElementById("ingGroups").innerHTML = ING_GROUPS.map(g => `
+    <div class="ing-group-box">
+      <div class="group-label">${g.label}</div>
+      <div class="chip-grid">
+        ${g.items.map(ing => {
+          const cls = selectedIngs.has(ing) ? "active" : (excludedIngs.has(ing) ? "excluded" : "");
+          return `<button class="chip ${cls}" onclick="toggleIng('${ing}')">${ing}</button>`;
+        }).join("")}
+      </div>
+    </div>
+  `).join("");
+
+  document.getElementById("catTabs").innerHTML = CATEGORIES.map(c =>
+    `<button class="tab ${currentCat === c.id ? "active" : ""}" onclick="setCat('${c.id}')">${c.label}</button>`
+  ).join("");
+
+  const hasInclude = selectedBases.size > 0 || selectedIngs.size > 0 || selectedMethods.size > 0;
+  const hasExclude = excludedBases.size > 0 || excludedIngs.size > 0 || excludedMethods.size > 0;
+  const hasFilter = hasInclude || hasExclude;
+  const allRecipes = getAllRecipes();
+  const scored = allRecipes.map(r => ({ r, s: scoreRecipe(r) }));
+
+  let filtered = scored.filter(({ r, s }) => {
+    if (!s.pass) return false;
+    if (currentCat === "ready") return s.ready;
+    if (currentCat === "derived") return r.category !== "straight";
+    if (currentCat === "straight") return r.category === "straight";
+    if (currentCat === "fav") return isFav(r.id);
+    return true;
+  });
+
+  if (hasFilter) {
+    filtered.sort((a, b) => {
+      if (a.s.ready !== b.s.ready) return a.s.ready ? -1 : 1;
+      if (a.s.matchedIngs !== b.s.matchedIngs) return b.s.matchedIngs - a.s.matchedIngs;
+      return b.s.score - a.s.score;
+    });
+  }
+
+  const totalCnt = allRecipes.length;
+  const shownCnt = filtered.length;
+  document.getElementById("resultCount").textContent = shownCnt === totalCnt
+    ? `총 ${totalCnt}종 (${shownCnt}개 표시)`
+    : `총 ${totalCnt}종 중 ${shownCnt}개 표시`;
+  const incCnt = selectedBases.size + selectedIngs.size + selectedMethods.size;
+  const excCnt = excludedBases.size + excludedIngs.size + excludedMethods.size;
+  document.getElementById("matchHint").textContent = hasFilter
+    ? `${incCnt > 0 ? `포함 ${incCnt}개` : ""}${incCnt > 0 && excCnt > 0 ? " · " : ""}${excCnt > 0 ? `제외 ${excCnt}개` : ""} 적용 중`
+    : "레시피를 열면 느낌과 용량에 맞춰 계량해 드려요";
+
+  const grid = document.getElementById("recipeGrid");
+  const addCardHtml = `
+    <button type="button" class="card add-card" onclick="openAddModal()" aria-label="새 레시피 추가">
+      <span class="add-card-plus" aria-hidden="true">+</span>
+      <span class="add-card-title">새 레시피 추가</span>
+      <span class="add-card-desc">나만의 레시피를 직접 적어 두세요</span>
+    </button>
+  `;
+  if (filtered.length === 0) {
+    const switchBtn = currentCat === "ready"
+      ? `<br><button class="reset-btn" style="margin-top:10px;" onclick="setCat('all')">전체 탭에서 유사 레시피 보기</button>`
+      : "";
+    grid.innerHTML = `<div class="empty">조건에 맞는 레시피가 아직 없어요.<br>다른 재료를 고르거나 아래 <b>새 레시피 추가</b> 카드로 직접 추가해 보세요!${switchBtn}</div>${addCardHtml}`;
+    return;
+  }
+
+  grid.innerHTML = filtered.map(({ r, s }) => {
+    const fav = isFav(r.id);
+    let matchBadge = "";
+    if (hasFilter) {
+      if (s.ready && s.subNotes.length === 0) matchBadge = `<span class="badge match-full">바로 가능</span>`;
+      else if (s.ready && s.subNotes.length > 0) matchBadge = `<span class="badge match-full">대체로 가능 (${s.subNotes.join(", ")})</span>`;
+      else if (s.missing.length === 1 && s.baseOk) matchBadge = `<span class="badge match-near">${s.missing[0]}만 있으면 가능</span>`;
+    }
+    const derivedBadge = r.derivedFrom
+      ? `<span class="badge derived">${r.derivedFrom} 파생</span>`
+      : `<span class="badge">${r.base}</span>`;
+    const methodObj = METHODS.find(m => m.id === getRecipeMethod(r)) || METHODS[0];
+    const methodBadge = `<span class="badge method">${methodObj.label}</span>`;
+    const moodBadge = r.moodTag ? `<span class="badge mood">${escapeHtml(r.moodTag)}</span>` : "";
+
+    const ingHtml = r.ings.length
+      ? r.ings.map(x => {
+          const cls = !hasFilter ? "" : (selectedIngs.has(x) ? "have" : "miss");
+          return `<span class="ing-pill ${cls}">${escapeHtml(x)}</span>`;
+        }).join("")
+      : `<span class="ing-pill">찻잎 + 물만 필요</span>`;
+
+    const timeText = r.timeLabel || formatSec(r.seconds);
+    const b = String(r.base || "");
+    const t = String(r.title || "");
+    const tmp = String(r.temp || "");
+    const toneClass = (t.includes("밀크") || t.includes("차이") || t.includes("포그") || b === "기문" || b === "애플티" || t.includes("베리")) ? "tone-rose"
+      : (t.includes("아이스") || t.includes("냉침") || t.includes("피즈") || t.includes("에이드") || tmp.includes("냉수") || tmp.includes("급랭")) ? "tone-sky"
+      : (b.includes("그레이")) ? "tone-lavender"
+      : (b.includes("다즐링")) ? "tone-lemon"
+      : (b.includes("실론") || t.includes("오렌지") || t.includes("시나몬") || t.includes("허니")) ? "tone-peach"
+      : "tone-mint";
+
+    return `
+      <div class="card ${toneClass}" onclick="openDetail('${r.id}')">
+        <div class="card-top">
+          <div class="badges">${derivedBadge}${methodBadge}${moodBadge}${matchBadge}</div>
+          <button class="fav-icon ${fav ? "on" : ""}" onclick="toggleFav('${r.id}', event)" aria-label="즐겨찾기">${fav ? "♥" : "♡"}</button>
+        </div>
+        <h3 class="card-title">${escapeHtml(r.title)}</h3>
+        <p class="card-desc">${escapeHtml(r.desc)}</p>
+        <div class="ing-pills">${ingHtml}</div>
+        <div class="specs">
+          <span>🍃 ${r.leafG}g</span>
+          <span>🥤 기준 ${r.baseTotalMl}ml</span>
+          <span>🌡️ ${escapeHtml(r.temp)}</span>
+          <span>⏱️ ${escapeHtml(timeText)}</span>
+        </div>
+      </div>
+    `;
+  }).join("") + addCardHtml;
+}
+
+function formatSec(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+function escapeHtml(str) {
+  return String(str || "").replace(/[&<>"']/g, m => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[m]);
+}
+
+function openDetail(id) {
+  stopTimer();
+  const r = getAllRecipes().find(x => x.id === id);
+  if (!r) return;
+  currentRecipeId = id;
+  currentTargetVol = r.baseTotalMl || 300;
+  currentMood = "balance";
+  timerRemaining = Number(r.seconds) || 180;
+  const note = storage.getItem("tea_note_" + id) || "";
+  const isCustom = id.startsWith("tea_custom_");
+  const methodLabel = (METHODS.find(m => m.id === getRecipeMethod(r)) || METHODS[0]).label;
+
+  const sheet = document.getElementById("detailSheet");
+  sheet.innerHTML = `
+    <div class="sheet-head">
+      <div>
+        <div class="badges" style="margin-bottom:6px;">
+          <span class="badge">${escapeHtml(r.base)}</span>
+          <span class="badge method">${methodLabel}</span>
+          ${r.derivedFrom ? `<span class="badge derived">${escapeHtml(r.derivedFrom)} 파생</span>` : `<span class="badge">스트레이트</span>`}
+          ${r.moodTag ? `<span class="badge mood">${escapeHtml(r.moodTag)}</span>` : ""}
+        </div>
+        <h2 style="margin:0; font-family:Hahmlet,serif; font-size:21px;">${escapeHtml(r.title)}</h2>
+      </div>
+      <button class="close-btn" onclick="closeDetail()">×</button>
+    </div>
+    <p style="font-size:13px; color:var(--text-sub); margin:0 0 12px;">${escapeHtml(r.desc)}</p>
+
+    <div class="control-box">
+      <div class="control-head">
+        <div class="control-title">✨ 마실 때 원하는 느낌</div>
+      </div>
+      <div class="mood-grid" id="moodGrid">
+        ${MOODS.map(m => `
+          <button class="mood-btn ${currentMood === m.id ? "active" : ""}" onclick="setMood('${m.id}')">
+            ${m.label}
+            <span class="mood-sub">${m.sub}</span>
+          </button>
+        `).join("")}
+      </div>
+    </div>
+
+    <div class="scaler-box">
+      <div class="control-head">
+        <div class="scaler-title">⚖️ 원하는 완성량 <span style="font-weight:400; font-size:11px; color:var(--text-sub);">(물·우유·시럽·청 부피 + 흡수·증발 포함)</span></div>
+        <div class="vol-input-wrap">
+          <input type="number" class="vol-input" id="volInput" value="${currentTargetVol}" min="50" max="5000" step="10" oninput="setTargetVol(this.value)">
+          <span class="vol-unit">ml</span>
+        </div>
+      </div>
+      <div class="vol-chips" id="volChips">
+        ${[200, 250, 300, 500, 1000].map(v =>
+          `<button class="vol-chip ${currentTargetVol === v ? "active" : ""}" onclick="pickVolChip(${v})">${v}ml</button>`
+        ).join("")}
+      </div>
+      <div id="estYieldLine" style="margin-top:9px; padding-top:8px; border-top:1px dashed var(--border); font-size:12px; color:var(--text-sub); display:flex; justify-content:space-between; align-items:center;"></div>
+    </div>
+
+    <div class="stat-row">
+      <div class="stat-box"><div class="stat-k">필요 찻잎</div><div class="stat-v" id="scaledLeaf">${fmtNum(r.leafG)}g</div></div>
+      <div class="stat-box"><div class="stat-k">필요 투입 액체</div><div class="stat-v" id="scaledTotal">${currentTargetVol}ml</div></div>
+      <div class="stat-box"><div class="stat-k">물 온도</div><div class="stat-v">${escapeHtml(r.temp)}</div></div>
+      <div class="stat-box"><div class="stat-k">우리는 시간</div><div class="stat-v">${escapeHtml(r.timeLabel || formatSec(r.seconds))}</div></div>
+    </div>
+
+    <div class="sec-title" style="margin-top:0;">계량된 재료 (완성 <span id="amountVolLabel">${currentTargetVol}</span>ml 기준 · <span id="amountMoodLabel">밸런스 기본</span>)</div>
+    <div class="amount-card" id="scaledAmounts"></div>
+
+    ${r.timeLabel ? `
+    <div class="timer-box">
+      <div>
+        <div class="timer-label">냉침 추출 안내</div>
+        <div style="font-size:15px; font-weight:700; margin-top:2px;">❄️ ${escapeHtml(r.timeLabel)}</div>
+      </div>
+      <div style="font-size:12px; color:var(--text-sub);">밤에 넣어두면 아침에 완성!</div>
+    </div>` : `
+    <div class="timer-box">
+      <div>
+        <div class="timer-label" id="timerStatus">추출 타이머</div>
+        <div class="timer-time" id="timerDisplay">${formatSec(timerRemaining)}</div>
+      </div>
+      <div class="timer-btns">
+        <button class="t-btn sub" onclick="previewVoice()" title="음성 미리듣기">🔊</button>
+        <button class="t-btn start" id="timerToggleBtn" onclick="toggleTimer(${r.seconds})">시작</button>
+        <button class="t-btn sub" onclick="resetTimer(${r.seconds})">초기화</button>
+      </div>
+    </div>`}
+
+    <div class="sec-title">만드는 순서</div>
+    <ol class="step-list">
+      ${r.steps.map(st => `<li>${escapeHtml(st)}</li>`).join("")}
+    </ol>
+    ${r.tip ? `<div class="tip-box">💡 <b>팁:</b> ${escapeHtml(r.tip)}</div>` : ""}
+
+    <div class="sec-title">내 테이스팅 메모</div>
+    <textarea id="noteInput" rows="2" placeholder="마셨을 때의 느낌이나 나만의 비율 메모를 남겨두세요..." oninput="saveNote('${id}', this.value)">${escapeHtml(note)}</textarea>
+
+    ${isCustom ? `<div class="custom-actions">
+      <button class="edit-btn" onclick="openEditModal('${id}')">이 커스텀 레시피 수정</button>
+      <button class="del-btn" onclick="deleteCustom('${id}')">이 커스텀 레시피 삭제</button>
+    </div>` : ""}
+  `;
+  updateScaledView();
+  document.getElementById("detailOverlay").classList.add("show");
+}
+
+function setMood(moodId) {
+  currentMood = moodId;
+  updateScaledView();
+}
+
+function pickVolChip(v) {
+  currentTargetVol = v;
+  const inp = document.getElementById("volInput");
+  if (inp) inp.value = v;
+  updateScaledView();
+}
+
+function setTargetVol(val) {
+  const num = parseFloat(val);
+  if (!num || num <= 0) return;
+  currentTargetVol = num;
+  updateScaledView();
+}
+
+function getAddonLiquidMl(a) {
+  const role = a.role || "liquid";
+  const n = a.name || "";
+  if (role === "sweet") {
+    if (n.includes("바닐라 시럽") || n.includes("시럽")) return a.val * 1.0;
+    if (n.includes("연유")) return a.val * 0.77;
+    if (n.includes("꿀")) return a.val * 0.70;
+    if (n.includes("잼")) return a.val * 0.65;
+    if (n.includes("각설탕")) return a.val * 4 * 0.6;
+    if (n.includes("설탕")) return a.val * 0.6;
+    return a.val * 0.75;
+  }
+  if (role === "fruit") {
+    // 즙(레몬즙·라임즙)은 100% 액체
+    if (n.includes("즙") && !n.includes("슬라이스")) return a.val * 1.0;
+    // 청은 시럽+과즙 위주 (~75% 액체 기여)
+    if (n.includes("청") && !n.includes("과육")) return a.val * 0.75;
+    // 과육/청 병기형은 중간값 (~45% 액체 기여)
+    if (n.includes("청") || n.includes("과즙")) return a.val * 0.45;
+    // 생과육, 슬라이스, 생사과 등은 건더기이므로 음료 부피 기여 0ml
+    return 0;
+  }
+  return 0;
+}
+
+function isSteepLiquid(name) {
+  const n = name || "";
+  return (n.includes("물") || n.includes("생수")) && !n.includes("탄산수") && !n.includes("토닉");
+}
+
+function updateScaledView() {
+  const r = getAllRecipes().find(x => x.id === currentRecipeId);
+  if (!r) return;
+  const baseVol = r.baseTotalMl || 250;
+  const baseLeaf = r.leafG || 3;
+  const mood = MOODS.find(m => m.id === currentMood) || MOODS[1];
+
+  const isBoil = String(r.temp || "").includes("냄비") || String(r.temp || "").includes("전자레인지");
+  const isCold = String(r.temp || "").includes("냉수");
+  const evapRate = isBoil ? 0.10 : (isCold ? 0.0 : 0.02);
+
+  // 기준 레시피 1회분(밸런스 기본)의 실제 완성량 계산:
+  // 우림용 물만 증발·찻잎 흡수를 겪고, 탄산수·얼음·우유 등 후첨 액체와 액체형 부재료(즙/청/시럽/꿀/연유)는 그대로 합산
+  let baseSteepSum = 0;
+  let basePostLiquidSum = 0;
+  let baseAddonVol = 0;
+  (r.amounts || []).forEach(a => {
+    const role = a.role || "liquid";
+    if (role === "liquid") {
+      if (isSteepLiquid(a.name)) baseSteepSum += a.val;
+      else basePostLiquidSum += a.val;
+    } else {
+      baseAddonVol += getAddonLiquidMl(a);
+    }
+  });
+  const baseLiquidSum = baseSteepSum + basePostLiquidSum;
+  if (baseLiquidSum <= 0) baseSteepSum = baseVol;
+
+  const baseTeaLoss = baseSteepSum * evapRate + (isCold ? baseLeaf * 1.5 : baseLeaf * 2.0);
+  const baseNetYield = Math.max(
+    baseVol * 0.5,
+    baseSteepSum + basePostLiquidSum + baseAddonVol - baseTeaLoss
+  );
+
+  // 목표 완성량에 맞춘 순수 배율 (마실 때 느낌은 액체/과일 비율을 흔들지 않고 찻잎·향신료·당류 농도만 조절)
+  const ratio = currentTargetVol / baseNetYield;
+  const requiredLiquidMl = (baseSteepSum + basePostLiquidSum) * ratio;
+  const leafG = baseLeaf * ratio * mood.leafMul;
+
+  let actualAddonVol = 0;
+  (r.amounts || []).forEach(a => {
+    const role = a.role || "liquid";
+    if (role === "liquid") return;
+    let mul = 1.0;
+    if (role === "sweet") mul = mood.sweetMul;
+    actualAddonVol += getAddonLiquidMl(a) * ratio * mul;
+  });
+
+  const steepScaled = baseSteepSum * ratio;
+  const actualLoss = steepScaled * evapRate + (isCold ? leafG * 1.5 : leafG * 2.0);
+  const estYield = Math.round(requiredLiquidMl + actualAddonVol - actualLoss);
+
+  const leafEl = document.getElementById("scaledLeaf");
+  const totalEl = document.getElementById("scaledTotal");
+  const volLbl = document.getElementById("amountVolLabel");
+  const moodLbl = document.getElementById("amountMoodLabel");
+  if (leafEl) leafEl.textContent = `${fmtNum(leafG)}g`;
+  if (totalEl) totalEl.textContent = `약 ${Math.round(requiredLiquidMl)}ml`;
+  if (volLbl) volLbl.textContent = fmtNum(currentTargetVol);
+  if (moodLbl) moodLbl.textContent = mood.label;
+
+  const yieldEl = document.getElementById("estYieldLine");
+  if (yieldEl) {
+    const reqRounded = Math.round(requiredLiquidMl);
+    const addonRounded = Math.round(actualAddonVol);
+    const lossRounded = Math.round(actualLoss);
+    const addonTxt = addonRounded > 0 ? ` + 과즙·시럽 ${addonRounded}ml` : "";
+    yieldEl.innerHTML = `<span>💧 투입 액체 약 ${reqRounded}ml${addonTxt} − 우림 손실 약 ${lossRounded}ml</span><strong style="font-family:'JetBrains Mono',Pretendard,monospace; color:var(--text);">≈ ${estYield}ml</strong>`;
+  }
+
+  const moodGrid = document.getElementById("moodGrid");
+  if (moodGrid) {
+    moodGrid.innerHTML = MOODS.map(m => `
+      <button class="mood-btn ${currentMood === m.id ? "active" : ""}" onclick="setMood('${m.id}')">
+        ${m.label}
+        <span class="mood-sub">${m.sub}</span>
+      </button>
+    `).join("");
+  }
+
+  const chips = document.getElementById("volChips");
+  if (chips) {
+    chips.innerHTML = [200, 250, 300, 500, 1000].map(v =>
+      `<button class="vol-chip ${Number(currentTargetVol) === v ? "active" : ""}" onclick="pickVolChip(${v})">${v}ml</button>`
+    ).join("");
+  }
+
+  const box = document.getElementById("scaledAmounts");
+  if (box) {
+    const groups = [
+      { key: "tea", title: "🍃 찻잎", rows: [{ name: `${r.base} 찻잎`, val: fmtNum(leafG), unit: "g" }] },
+      { key: "liquid", title: "💧 물 · 우유 · 탄산수", rows: [] },
+      { key: "fruit", title: "🍊 과일", rows: [] },
+      { key: "spice", title: "🫚 향신료", rows: [] },
+      { key: "sweet", title: "🍯 단맛 · 시럽", rows: [] }
+    ];
+
+    (r.amounts || []).forEach(a => {
+      const role = a.role || "liquid";
+      let mul = 1.0;
+      if (role === "spice") mul = mood.spiceMul;
+      else if (role === "sweet") mul = mood.sweetMul;
+
+      const gentleVol = (role === "spice" && ratio > 1) ? Math.pow(ratio, 0.72) : ratio;
+      const scaled = fmtNum(a.val * gentleVol * mul);
+      const target = groups.find(g => g.key === role) || groups[1];
+      target.rows.push({ name: a.name, val: scaled, unit: a.unit });
+    });
+
+    box.innerHTML = groups.filter(g => g.rows.length > 0).map(g => `
+      <div class="amount-cat">${g.title}</div>
+      ${g.rows.map(row => `
+        <div class="amount-row">
+          <span class="amount-name">${escapeHtml(row.name)}</span>
+          <span class="amount-val">${row.val} ${escapeHtml(row.unit)}</span>
+        </div>
+      `).join("")}
+    `).join("");
+  }
+}
+
+function closeDetail() {
+  stopTimer();
+  document.getElementById("detailOverlay").classList.remove("show");
+}
+
+function saveNote(id, val) {
+  storage.setItem("tea_note_" + id, val);
+}
+
+function unlockAudio() {
+  const audio = document.getElementById("teaReadyAudio");
+  if (!audio) return;
+  audio.muted = true;
+  const p = audio.play();
+  if (p && p.then) {
+    p.then(() => {
+      audio.pause();
+      audio.currentTime = 0;
+      audio.muted = false;
+    }).catch(() => {
+      audio.muted = false;
+    });
+  } else {
+    audio.muted = false;
+  }
+}
+
+function previewVoice() {
+  const audio = document.getElementById("teaReadyAudio");
+  if (!audio) return;
+  audio.muted = false;
+  audio.currentTime = 0;
+  audio.play().catch(() => playBeep());
+}
+
+function toggleTimer(defaultSec) {
+  if (timerRunning) {
+    stopTimer();
+    return;
+  }
+  unlockAudio();
+  if (timerRemaining <= 0) timerRemaining = defaultSec;
+  timerRunning = true;
+  document.getElementById("timerToggleBtn").textContent = "일시정지";
+  document.getElementById("timerStatus").textContent = "우리는 중...";
+  timerInterval = setInterval(() => {
+    timerRemaining--;
+    const disp = document.getElementById("timerDisplay");
+    if (disp) disp.textContent = formatSec(Math.max(0, timerRemaining));
+    if (timerRemaining <= 0) {
+      stopTimer();
+      const st = document.getElementById("timerStatus");
+      if (st) st.textContent = "☕ 추출 완료! 홍차가 준비되었습니다";
+      previewVoice();
+    }
+  }, 1000);
+}
+
+function stopTimer() {
+  if (timerInterval) clearInterval(timerInterval);
+  timerInterval = null;
+  timerRunning = false;
+  const btn = document.getElementById("timerToggleBtn");
+  if (btn) btn.textContent = "시작";
+}
+
+function resetTimer(defaultSec) {
+  stopTimer();
+  timerRemaining = defaultSec;
+  const disp = document.getElementById("timerDisplay");
+  const st = document.getElementById("timerStatus");
+  if (disp) disp.textContent = formatSec(timerRemaining);
+  if (st) st.textContent = "추출 타이머";
+}
+
+function playBeep() {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return;
+  try {
+    const ctx = new Ctx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(660, ctx.currentTime);
+    gain.gain.setValueAtTime(0.15, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.6);
+  } catch(e) {}
+}
+
+let editingCustomId = null;
+
+function openAddModal() {
+  editingCustomId = null;
+  document.getElementById("cTitle").value = "";
+  const baseEl = document.getElementById("cBase");
+  if (baseEl) baseEl.value = BASES[0];
+  const methodEl = document.getElementById("cMethod");
+  if (methodEl) methodEl.value = "hot";
+  document.getElementById("cIngs").value = "";
+  const leafEl = document.getElementById("cLeaf"); if (leafEl) leafEl.value = 4;
+  const liquidEl = document.getElementById("cLiquid"); if (liquidEl) liquidEl.value = 250;
+  const secEl = document.getElementById("cSec"); if (secEl) secEl.value = 210;
+  document.getElementById("cDesc").value = "";
+  document.getElementById("cSteps").value = "";
+  const titleEl = document.getElementById("addModalTitle");
+  if (titleEl) titleEl.textContent = "✍️ 나만의 파생 레시피 추가";
+  const saveBtn = document.getElementById("saveCustomBtn");
+  if (saveBtn) saveBtn.textContent = "수첩에 저장하기";
+  document.getElementById("addOverlay").classList.add("show");
+}
+
+function openEditModal(id) {
+  let r = null;
+  try { r = JSON.parse(storage.getItem(id)); } catch (e) { r = null; }
+  if (!r) return;
+  closeDetail();
+  editingCustomId = id;
+  document.getElementById("cTitle").value = r.title || "";
+  const baseEl = document.getElementById("cBase");
+  if (baseEl) baseEl.value = BASES.includes(r.base) ? r.base : BASES[0];
+  const methodEl = document.getElementById("cMethod");
+  if (methodEl) methodEl.value = METHOD_IDS.includes(r.method) ? r.method : "hot";
+  document.getElementById("cIngs").value = (r.ings || []).join(", ");
+  document.getElementById("cLeaf").value = r.leafG || 4;
+  document.getElementById("cLiquid").value = r.baseTotalMl || 250;
+  document.getElementById("cSec").value = r.seconds || 180;
+  document.getElementById("cDesc").value = r.desc || "";
+  document.getElementById("cSteps").value = (r.steps || []).join("\n");
+  const titleEl = document.getElementById("addModalTitle");
+  if (titleEl) titleEl.textContent = "✏️ 나만의 파생 레시피 수정";
+  const saveBtn = document.getElementById("saveCustomBtn");
+  if (saveBtn) saveBtn.textContent = "수정 내용 저장하기";
+  document.getElementById("addOverlay").classList.add("show");
+}
+
+function closeAddModal() {
+  editingCustomId = null;
+  document.getElementById("addOverlay").classList.remove("show");
+}
+
+function guessIngRole(ing) {
+  const name = String(ing || "");
+  // 얼음은 재료 필터 목록(ING_GROUPS)에서 빠졌지만, 나만의 레시피 재료로 직접 적으면 후첨 액체로 계산한다.
+  if (name.includes("얼음")) return "liquid";
+  for (const g of ING_GROUPS) {
+    if (!g.items.includes(name)) continue;
+    if (g.label.includes("단맛")) return "sweet";
+    if (g.label.includes("과일")) return "fruit";
+    if (g.label.includes("향신료") || g.label.includes("허브")) return "spice";
+    if (g.label.includes("기타")) return (name === "탄산수" || name === "토닉워터") ? "liquid" : "spice";
+    return "liquid";
+  }
+  return "sweet";
+}
+
+function saveCustomRecipe() {
+  const title = document.getElementById("cTitle").value.trim();
+  if (!title) return;
+  const base = document.getElementById("cBase").value;
+  const methodEl = document.getElementById("cMethod");
+  const method = (methodEl && METHOD_IDS.includes(methodEl.value)) ? methodEl.value : "hot";
+  const ings = document.getElementById("cIngs").value.split(",").map(s => s.trim()).filter(Boolean);
+  const leafG = parseFloat(document.getElementById("cLeaf").value) || 4;
+  const baseTotalMl = parseFloat(document.getElementById("cLiquid").value) || 250;
+  const seconds = parseInt(document.getElementById("cSec").value, 10) || 180;
+  const desc = document.getElementById("cDesc").value.trim() || "직접 추가한 홍차 파생 레시피입니다.";
+  const steps = document.getElementById("cSteps").value.split("\n").map(s => s.trim()).filter(Boolean);
+
+  const amounts = [{ name: "물 / 베이스 액체", val: baseTotalMl, unit: "ml", role: "liquid" }];
+  ings.forEach(ing => amounts.push({ name: ing, val: 15, unit: "g/ml", role: guessIngRole(ing) }));
+
+  const isEdit = !!(editingCustomId && storage.getItem(editingCustomId) !== null);
+  const id = isEdit ? editingCustomId : "tea_custom_" + Date.now();
+  let temp = "95°C";
+  if (method === "coldbrew") temp = "냉수 (냉장 6~8시간)";
+  else if (method === "iced") temp = "95°C + 급랭";
+  else if (method === "milkbrew") temp = "냄비 끓임";
+  const item = {
+    id,
+    title,
+    base,
+    derivedFrom: ings.length ? base : null,
+    category: ings.length ? "derived" : "straight",
+    method,
+    moodTag: "나만의 레시피",
+    ings,
+    leafG,
+    baseTotalMl,
+    amounts,
+    temp,
+    seconds,
+    desc,
+    steps: steps.length ? steps : ["원하는 온도와 시간으로 우려내어 즐깁니다."],
+    tip: ""
+  };
+  if (method === "coldbrew") item.timeLabel = "냉장 6~8시간 냉침";
+  storage.setItem(id, JSON.stringify(item));
+  document.getElementById("cTitle").value = "";
+  document.getElementById("cIngs").value = "";
+  document.getElementById("cDesc").value = "";
+  document.getElementById("cSteps").value = "";
+  closeAddModal();
+  render();
+}
+
+function deleteCustom(id) {
+  storage.removeItem(id);
+  storage.removeItem("tea_fav_" + id);
+  storage.removeItem("tea_note_" + id);
+  closeDetail();
+  render();
+}
+
+loadFilterState();
+applyFilterCollapse();
+render();
+</script>
+</body>
+</html>
