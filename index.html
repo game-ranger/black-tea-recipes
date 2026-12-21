@@ -4789,6 +4789,110 @@ const DEFAULT_RECIPES = [
       "얼음을 채운 잔에 따라 마십니다."
     ],
     tip: "냉침이라 아이스티보다 향이 더 맑고 부드럽습니다. 탄산수를 조금 더하면 스파클링 티가 됩니다."
+  },
+  {
+    id: "keemun-maple-cinnamon-hot",
+    title: "기문 메이플 시나몬 핫티",
+    base: "기문",
+    derivedFrom: "기문",
+    category: "derived",
+    method: "hot",
+    moodTag: "와인향 기문 · 메이플 시나몬",
+    ings: ["메이플시럽", "시나몬"],
+    leafG: 3,
+    baseTotalMl: 250,
+    amounts: [
+      { name: "뜨거운 물 (95°C)", val: 245, unit: "ml", role: "liquid" },
+      { name: "시나몬 스틱", val: 3, unit: "g", role: "spice" },
+      { name: "메이플시럽", val: 15, unit: "ml", role: "sweet" }
+    ],
+    temp: "95°C",
+    seconds: 180,
+    desc: "과일향과 와인 같은 풍미의 기문에 메이플시럽과 시나몬을 더해 따뜻하고 달콤한 가을 핫티입니다.",
+    steps: [
+      "95°C 물에 기문 찻잎과 시나몬 스틱을 넣고 3분간 우립니다.",
+      "찻잎과 시나몬을 거르고 메이플시럽을 녹여 마십니다."
+    ],
+    tip: "기문은 95°C 정도의 물에서 향이 가장 부드럽게 살아나며, 메이플시럽은 불을 끈 뒤에 넣어야 향이 날아가지 않습니다."
+  },
+  {
+    id: "assam-caramel-ginger-milk",
+    title: "아쌈 카라멜 진저 밀크티",
+    base: "아쌈",
+    derivedFrom: "아쌈",
+    category: "milk",
+    method: "milkbrew",
+    moodTag: "진한 아쌈 · 카라멜 생강 밀크티",
+    ings: ["우유", "카라멜 시럽", "생강"],
+    leafG: 6,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "우림용 물", val: 80, unit: "ml", role: "liquid" },
+      { name: "우유 (냄비 끓임)", val: 200, unit: "ml", role: "liquid" },
+      { name: "생강 슬라이스", val: 4, unit: "g", role: "spice" },
+      { name: "카라멜 시럽", val: 18, unit: "ml", role: "sweet" }
+    ],
+    temp: "냄비 끓임",
+    seconds: 210,
+    desc: "진하고 묵직한 아쌈을 생강과 함께 끓여 매콤한 온기와 카라멜 시럽의 달콤함을 더한 카페 스타일 밀크티입니다.",
+    steps: [
+      "냄비에 물을 끓여 아쌈 찻잎과 생강 슬라이스를 넣고 2분간 우립니다.",
+      "우유를 붓고 가장자리가 보글거릴 때까지 약불에서 데웁니다.",
+      "체로 걸러 카라멜 시럽을 녹여 마십니다."
+    ],
+    tip: "생강은 얇게 썰수록 향이 빨리 우러나며, 진한 카라멜 단맛을 살리려면 설탕은 더 넣지 마세요."
+  },
+  {
+    id: "lady-grey-yuja-sparkling",
+    title: "레이디 그레이 유자 스파클링",
+    base: "레이디 그레이",
+    derivedFrom: "레이디 그레이",
+    category: "cold",
+    method: "iced",
+    moodTag: "베르가못 · 유자 탄산 청량",
+    ings: ["유자청", "탄산수"],
+    leafG: 4.5,
+    baseTotalMl: 280,
+    amounts: [
+      { name: "뜨거운 물 (93°C)", val: 130, unit: "ml", role: "liquid" },
+      { name: "차가운 탄산수", val: 140, unit: "ml", role: "liquid" },
+      { name: "유자청", val: 30, unit: "g", role: "fruit" }
+    ],
+    temp: "93°C + 냉탄산",
+    seconds: 180,
+    desc: "베르가못 향의 레이디 그레이에 유자청의 상큼함과 탄산수의 기포를 더한 향긋한 스파클링 아이스티입니다.",
+    steps: [
+      "93°C 물에 레이디 그레이 찻잎을 3분간 우린 뒤 유자청을 녹여 식힙니다.",
+      "얼음을 채운 잔에 식힌 차를 붓고 차가운 탄산수를 천천히 부어 완성합니다."
+    ],
+    tip: "탄산수는 마시기 직전에 부어야 기포가 끝까지 살아 있고, 유자청의 과육이 씹히는 맛을 함께 즐길 수 있습니다."
+  },
+  {
+    id: "pure-darj-pear-honey-coldbrew",
+    title: "퓨어 다즐링 배 꿀 냉침",
+    base: "퓨어 다즐링",
+    derivedFrom: "퓨어 다즐링",
+    category: "cold",
+    method: "coldbrew",
+    moodTag: "머스캣 꽃향 · 배 꿀 냉침",
+    ings: ["배", "꿀"],
+    leafG: 5,
+    baseTotalMl: 500,
+    amounts: [
+      { name: "찬물 / 정수", val: 470, unit: "ml", role: "liquid" },
+      { name: "배즙", val: 30, unit: "ml", role: "fruit" },
+      { name: "꿀", val: 10, unit: "g", role: "sweet" }
+    ],
+    temp: "냉수 (냉장 6~8시간)",
+    seconds: 10,
+    timeLabel: "6~8시간 냉침",
+    desc: "머스캣 꽃향의 퓨어 다즐링을 찬물에 천천히 우려 배즙과 꿀의 맑고 시원한 단맛을 더한 냉침 티입니다.",
+    steps: [
+      "유리병에 찬물과 퓨어 다즐링 찻잎을 넣고 냉장고에서 6~8시간 우립니다.",
+      "찻잎을 거른 뒤 배즙과 꿀을 잘 섞어 줍니다.",
+      "얼음 잔에 따라 마십니다."
+    ],
+    tip: "배즙은 무가당 배즙이나 갈아서 거른 즙을 쓰면 깔끔하고, 꿀은 냉침이 끝난 뒤에 넣어야 향이 살아 있습니다."
   }
 ];
 
