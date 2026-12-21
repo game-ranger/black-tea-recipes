@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Fully offline app: the HTML, audio and icons all ship inside the APK. No permissions needed. -->
+    <!-- The app opens the GitHub Pages copy of the recipe page (auto-updating) and falls back
+         to the bundled offline copy at file:///android_asset/index.html when the network fails. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
         android:allowBackup="true"
@@ -10,7 +13,8 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.BlackTeaRecipes">
+        android:theme="@style/Theme.BlackTeaRecipes"
+        android:usesCleartextTraffic="false">
 
         <activity
             android:name=".MainActivity"

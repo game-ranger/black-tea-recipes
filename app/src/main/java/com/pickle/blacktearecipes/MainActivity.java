@@ -3,34 +3,65 @@ package com.pickle.blacktearecipes;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.graphics.Color;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsetsController;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
+import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 /**
- * Single-screen wrapper around the offline "홍차 레시피 수첩" page.
- * The whole app (141 recipes, timer voice, localStorage data) lives in
- * app/src/main/assets/index.html, loaded through file:///android_asset/index.html.
+ * Single-screen wrapper around the "홍차 레시피 수첩" page.
+ *
+ * <p>Starts by loading the GitHub Pages copy (https://game-ranger.github.io/black-tea-recipes/),
+ * so pushing a new index.html to the repository updates the app without rebuilding the APK.
+ * If the network is unavailable, the request fails or returns an HTTP error, the app falls back
+ * to the offline copy bundled at file:///android_asset/index.html.
  */
 public class MainActivity extends Activity {
 
-    private static final String APP_URL = "file:///android_asset/index.html";
+    // GitHub Pages site (repository game-ranger/black-tea-recipes, Branch main / / (root)).
+    private static final String REMOTE_URL = "https://game-ranger.github.io/black-tea-recipes/";
+    private static final String REMOTE_HOST = "game-ranger.github.io";
+    private static final String REMOTE_PATH_PREFIX = "/black-tea-recipes";
+
+    // Offline copy shipped inside the APK.
+    private static final String ASSET_URL = "file:///android_asset/index.html";
     private static final String ASSET_PREFIX = "file:///android_asset/";
+
+    // If the GitHub Pages request hangs (captive portal, dead connection), fall back after this.
+    private static final long REMOTE_TIMEOUT_MS = 8000L;
 
     // Match --bg of index.html in both palettes so the system bars blend with the page.
     private static final String COLOR_LIGHT_BG = "#FFFFFF";
     private static final String COLOR_DARK_BG = "#12151A";
 
     private WebView webView;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private boolean usingFallback = false;
+    private boolean remoteSettled = false;
+
+    private final Runnable remoteTimeout = new Runnable() {
+        @Override
+        public void run() {
+            if (!remoteSettled && !usingFallback) {
+                loadFallback();
+            }
+        }
+    };
 
     @SuppressLint("SetJavaScriptEnabled")
     @SuppressWarnings("deprecation")
@@ -52,9 +83,9 @@ public class MainActivity extends Activity {
         settings.setJavaScriptEnabled(true);
         // localStorage: favorites, notes and custom recipes survive app restarts.
         settings.setDomStorageEnabled(true);
-        // Load file:///android_asset/index.html (file access defaults to false on API 30+).
+        // Needed when the offline copy is loaded from file:///android_asset/ (API 30+ defaults to false).
         settings.setAllowFileAccess(true);
-        // Let the steep timer's voice alarm (audio element + WebAudio) play without a fresh tap.
+        // Let the timer's voice alarm (audio element + WebAudio) play without a fresh tap.
         settings.setMediaPlaybackRequiresUserGesture(false);
         // Honor the page's responsive <meta name="viewport">.
         settings.setUseWideViewPort(true);
@@ -64,6 +95,9 @@ public class MainActivity extends Activity {
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        // Always ask the network for the latest index.html instead of trusting the HTTP cache,
+        // so a freshly pushed GitHub Pages update shows up the next time the app is opened.
+        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             // The page carries its own light/dark palettes; don't force algorithmic darkening.
             settings.setAlgorithmicDarkeningAllowed(false);
@@ -75,23 +109,118 @@ public class MainActivity extends Activity {
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                // Offline app: keep every navigation inside the bundled assets.
+                // Keep navigation inside the GitHub Pages site or the bundled offline assets.
                 Uri uri = request.getUrl();
-                return !(uri != null
-                        && "file".equals(uri.getScheme())
-                        && uri.toString().startsWith(ASSET_PREFIX));
+                return !isAllowedPage(uri);
             }
 
             @Override
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
-                if (url != null && url.startsWith(ASSET_PREFIX)) {
+                Uri uri = (url != null) ? Uri.parse(url) : null;
+                if (uri != null && isAllowedPage(uri)) {
+                    if (!usingFallback && isRemotePage(uri)) {
+                        remoteSettled = true;
+                        handler.removeCallbacks(remoteTimeout);
+                    }
+                    // The app is a single page: drop earlier history entries (e.g. a failed
+                    // remote attempt) so the back key always closes dialogs and then exits.
+                    if (view.canGoBack()) {
+                        view.clearHistory();
+                    }
                     view.evaluateJavascript(THEME_SYNC_JS, null);
+                }
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                super.onReceivedError(view, request, error);
+                if (request != null && request.isForMainFrame()) {
+                    loadFallback();
+                }
+            }
+
+            @Override
+            public void onReceivedHttpError(WebView view, WebResourceRequest request,
+                                            WebResourceResponse errorResponse) {
+                super.onReceivedHttpError(view, request, errorResponse);
+                // e.g. GitHub Pages not enabled yet (404) or a server error.
+                if (request != null && request.isForMainFrame()
+                        && errorResponse != null && errorResponse.getStatusCode() >= 400) {
+                    loadFallback();
                 }
             }
         });
 
-        webView.loadUrl(APP_URL);
+        if (hasNetwork()) {
+            loadRemote();
+        } else {
+            loadFallback();
+        }
+    }
+
+    /** Loads the GitHub Pages copy, adding a cache-busting query so the CDN serves the fresh file. */
+    private void loadRemote() {
+        usingFallback = false;
+        remoteSettled = false;
+        handler.removeCallbacks(remoteTimeout);
+        handler.postDelayed(remoteTimeout, REMOTE_TIMEOUT_MS);
+        String url = REMOTE_URL + "?v=" + System.currentTimeMillis();
+        webView.loadUrl(url);
+    }
+
+    /** Loads the offline copy bundled in app/src/main/assets/index.html. */
+    private void loadFallback() {
+        if (usingFallback || webView == null) {
+            return;
+        }
+        usingFallback = true;
+        remoteSettled = true;
+        handler.removeCallbacks(remoteTimeout);
+        webView.stopLoading();
+        webView.post(new Runnable() {
+            @Override
+            public void run() {
+                if (webView != null) {
+                    webView.loadUrl(ASSET_URL);
+                }
+            }
+        });
+    }
+
+    private boolean isRemotePage(Uri uri) {
+        if (uri == null) {
+            return false;
+        }
+        String host = uri.getHost();
+        String path = uri.getPath();
+        return "https".equalsIgnoreCase(uri.getScheme())
+                && REMOTE_HOST.equalsIgnoreCase(host)
+                && path != null
+                && (path.equals(REMOTE_PATH_PREFIX) || path.startsWith(REMOTE_PATH_PREFIX + "/"));
+    }
+
+    private boolean isAllowedPage(Uri uri) {
+        if (uri == null) {
+            return false;
+        }
+        if (uri.toString().startsWith(ASSET_PREFIX)) {
+            return true;
+        }
+        return isRemotePage(uri);
+    }
+
+    private boolean hasNetwork() {
+        ConnectivityManager cm = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+        if (cm == null) {
+            return false;
+        }
+        Network network = cm.getActiveNetwork();
+        if (network == null) {
+            return false;
+        }
+        NetworkCapabilities caps = cm.getNetworkCapabilities(network);
+        return caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
     }
 
     public class ThemeBridge {
@@ -189,6 +318,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        handler.removeCallbacks(remoteTimeout);
         if (webView != null) {
             webView.removeJavascriptInterface("AndroidTea");
             webView.destroy();

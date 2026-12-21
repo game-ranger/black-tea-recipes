@@ -10,14 +10,30 @@ android {
         applicationId "com.pickle.blacktearecipes"
         minSdk 24
         targetSdk 34
-        versionCode 1
-        versionName "1.0"
+        // 1.0 -> 1.1: GitHub Pages 연결(자동 업데이트) + 오프라인 폴백
+        versionCode 2
+        versionName "1.1"
+    }
+
+    // Fixed debug key shipped inside the project (public password, personal sideload app).
+    // Every GitHub Actions build is signed with the same key, so a rebuilt APK installs
+    // over the previous one without uninstalling.
+    signingConfigs {
+        debug {
+            storeFile file('debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
     }
 
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        debug {
+            signingConfig signingConfigs.debug
         }
     }
 
